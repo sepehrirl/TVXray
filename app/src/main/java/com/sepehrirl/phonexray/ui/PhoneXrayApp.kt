@@ -2625,6 +2625,52 @@ private fun SettingsChoice(
     }
 }
 
+
+@Composable
+private fun SettingsRemoteActionButton(
+    isTelevision: Boolean,
+    onClick: () -> Unit,
+    content: @Composable RowScope.() -> Unit
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(14.dp)
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .onFocusChanged { isFocused = it.isFocused }
+            .then(
+                if (tvSettingsActionFocusBorderWidthDp(isTelevision, isFocused) > 0) {
+                    Modifier.border(tvSettingsActionFocusBorderWidthDp(isTelevision, isFocused).dp, MaterialTheme.colorScheme.primary, shape)
+                } else Modifier
+            )
+            .heightIn(min = tvSettingsActionMinimumHeightDp(isTelevision).dp),
+        content = content
+    )
+}
+
+@Composable
+private fun SettingsRemoteSwitch(
+    checked: Boolean,
+    isTelevision: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(50)
+    androidx.compose.material3.Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = Modifier
+            .onFocusChanged { isFocused = it.isFocused }
+            .then(
+                if (tvSettingsSwitchFocusBorderWidthDp(isTelevision, isFocused) > 0) {
+                    Modifier.border(tvSettingsSwitchFocusBorderWidthDp(isTelevision, isFocused).dp, MaterialTheme.colorScheme.primary, shape)
+                } else Modifier
+            )
+            .heightIn(min = tvSettingsSwitchMinimumHeightDp(isTelevision).dp)
+    )
+}
+
 @Composable
 private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreferencesViewModel, aiViewModel: PhoneXrayAiViewModel, isTelevision: Boolean, modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -2716,8 +2762,9 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
                     Text(if (fa) "اعلان وضعیت هوشمند" else "Smart status notification", fontWeight = FontWeight.SemiBold)
                     Text(if (fa) "نمایش درصد باتری، دما و رم" else "Battery, temperature and RAM snapshot", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 }
-                androidx.compose.material3.Switch(
+                SettingsRemoteSwitch(
                     checked = statusNotificationEnabled,
+                    isTelevision = isTelevision,
                     onCheckedChange = { enabled ->
                         if (enabled) enableNotification("status") else {
                             notificationManager.setStatusEnabled(false)
@@ -2731,8 +2778,9 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
                     Text(if (fa) "هشدارهای مهم دستگاه" else "Important device alerts", fontWeight = FontWeight.SemiBold)
                     Text(if (fa) "باتری کم، دمای بالای باتری و وضعیت حرارتی شدید" else "Low battery, high battery temperature and severe thermal status", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 }
-                androidx.compose.material3.Switch(
+                SettingsRemoteSwitch(
                     checked = deviceAlertsEnabled,
+                    isTelevision = isTelevision,
                     onCheckedChange = { enabled ->
                         if (enabled) enableNotification("alerts") else {
                             notificationManager.setAlertsEnabled(false)
@@ -2755,13 +2803,13 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp
             )
-            TextButton(onClick = { pinWidget(PhoneXraySmallWidgetProvider::class.java) }) {
+            SettingsRemoteActionButton(isTelevision = isTelevision, onClick = { pinWidget(PhoneXraySmallWidgetProvider::class.java) }) {
                 Text(if (fa) "افزودن ویجت کوچک" else "Add compact widget", color = MaterialTheme.colorScheme.primary)
             }
-            TextButton(onClick = { pinWidget(PhoneXrayMediumWidgetProvider::class.java) }) {
+            SettingsRemoteActionButton(isTelevision = isTelevision, onClick = { pinWidget(PhoneXrayMediumWidgetProvider::class.java) }) {
                 Text(if (fa) "افزودن ویجت متوسط" else "Add medium dashboard", color = MaterialTheme.colorScheme.primary)
             }
-            TextButton(onClick = { pinWidget(PhoneXrayLargeWidgetProvider::class.java) }) {
+            SettingsRemoteActionButton(isTelevision = isTelevision, onClick = { pinWidget(PhoneXrayLargeWidgetProvider::class.java) }) {
                 Text(if (fa) "افزودن داشبورد بزرگ" else "Add large dashboard", color = MaterialTheme.colorScheme.primary)
             }
             Text(
@@ -2778,13 +2826,13 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 14.sp
             )
-            TextButton(onClick = { showQuickGuide = true }) {
+            SettingsRemoteActionButton(isTelevision = isTelevision, onClick = { showQuickGuide = true }) {
                 Text(if (fa) "راهنمای استفاده از برنامه" else "How to use TVXray", color = MaterialTheme.colorScheme.primary)
             }
-            TextButton(onClick = { showPrivacyPolicy = true }) {
+            SettingsRemoteActionButton(isTelevision = isTelevision, onClick = { showPrivacyPolicy = true }) {
                 Text(if (fa) "سیاست کامل حریم خصوصی" else "Full privacy policy", color = MaterialTheme.colorScheme.primary)
             }
-            TextButton(onClick = {
+            SettingsRemoteActionButton(isTelevision = isTelevision, onClick = {
                 val deleted = context.cacheDir.resolve("reports").deleteRecursively()
                 cacheMessage = if (deleted) {
                     if (fa) "فایل‌های موقت گزارش حذف شدند." else "Temporary report files cleared."
@@ -2795,18 +2843,18 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
             cacheMessage?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
             Text(if (fa) "ارتباط با توسعه‌دهنده" else "Contact the developer", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
             Text(if (fa) "برای پرسش، پیشنهاد یا گزارش مشکل می‌توانی از راه‌های زیر استفاده کنی." else "For questions, suggestions, or issue reports, use either contact option below.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
-            TextButton(onClick = {
+            SettingsRemoteActionButton(isTelevision = isTelevision, onClick = {
                 context.startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:09932883293")))
             }) {
                 Text(if (fa) "تماس تلفنی: 09932883293" else "Phone: 09932883293", color = MaterialTheme.colorScheme.primary)
             }
-            TextButton(onClick = {
+            SettingsRemoteActionButton(isTelevision = isTelevision, onClick = {
                 context.startActivity(Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:sepehr2sodoury@gmail.com")))
             }) {
                 Text(if (fa) "ایمیل: sepehr2sodoury@gmail.com" else "Email: sepehr2sodoury@gmail.com", color = MaterialTheme.colorScheme.primary)
             }
-            TextButton(onClick = {
-                context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/sepehrirl/Phonexray")))
+            SettingsRemoteActionButton(isTelevision = isTelevision, onClick = {
+                context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/sepehrirl/TVXray")))
             }) {
                 Text(if (fa) "مخزن کد در گیت‌هاب" else "GitHub source repository", color = MaterialTheme.colorScheme.primary)
             }
@@ -2832,8 +2880,9 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
                         fontSize = 12.sp
                     )
                 }
-                androidx.compose.material3.Switch(
+                SettingsRemoteSwitch(
                     checked = includeDeviceContext,
+                    isTelevision = isTelevision,
                     onCheckedChange = { enabled ->
                         if (enabled) showDeviceContextConsent = true else aiViewModel.setIncludeDiagnostics(false)
                     }
@@ -2859,13 +2908,13 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
+                SettingsRemoteActionButton(isTelevision = isTelevision, onClick = {
                     aiViewModel.resolveDeviceConsent(true)
                     showDeviceContextConsent = false
                 }) { Text(if (fa) "اجازه می‌دهم" else "Allow") }
             },
             dismissButton = {
-                TextButton(onClick = {
+                SettingsRemoteActionButton(isTelevision = isTelevision, onClick = {
                     aiViewModel.setIncludeDiagnostics(false)
                     showDeviceContextConsent = false
                 }) { Text(if (fa) "فعلاً نه" else "Not now") }
