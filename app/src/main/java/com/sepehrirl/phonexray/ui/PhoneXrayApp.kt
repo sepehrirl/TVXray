@@ -763,6 +763,7 @@ private fun NavigationMenuItem(
     upFocusRequester: FocusRequester? = null,
     downFocusRequester: FocusRequester? = null,
     isTelevision: Boolean = false,
+    constrainVerticalFocus: Boolean = isTelevision,
     modifier: Modifier = Modifier
 ) {
     var isFocused by remember { mutableStateOf(false) }
@@ -773,7 +774,7 @@ private fun NavigationMenuItem(
             .onFocusChanged { isFocused = it.isFocused }
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .focusProperties {
-                if (isTelevision) {
+                if (constrainVerticalFocus) {
                     up = upFocusRequester ?: FocusRequester.Cancel
                     down = downFocusRequester ?: FocusRequester.Cancel
                 }
@@ -2015,7 +2016,8 @@ private fun TvDashboard(
                                 icon = action.first,
                                 label = action.second,
                                 onNavigate = { onOpenTool(action.third) },
-                                isTelevision = false,
+                                isTelevision = true,
+                                constrainVerticalFocus = false,
                                 modifier = Modifier.weight(1f)
                             )
                         }
