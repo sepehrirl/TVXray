@@ -745,8 +745,8 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                 Text(if (fa) "گزارش تشخیصی دستگاه" else "DEVICE DIAGNOSTICS REPORT", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
                 Text(tr("Complete device report", fa), color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
                 Text(
-                    if (fa) "PhoneXray تصویربرداری با اشعه ایکس انجام نمی‌دهد؛ Xray نام گزارش اطلاعات تشخیصی دستگاه است."
-                    else "PhoneXray does not perform X-ray imaging. Xray refers to the device diagnostics report.",
+                    if (fa) "TVXray تصویربرداری با اشعه ایکس انجام نمی‌دهد؛ Xray نام گزارش اطلاعات تشخیصی دستگاه است."
+                    else "TVXray does not perform X-ray imaging. Xray refers to the device diagnostics report.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 13.sp
                 )
@@ -800,7 +800,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                                     putExtra(Intent.EXTRA_STREAM, uri)
                                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                 }
-                                context.startActivity(Intent.createChooser(shareIntent, tr("Share PhoneXray report", fa)))
+                                context.startActivity(Intent.createChooser(shareIntent, tr("Share TVXray report", fa)))
                                 exportMessage = tr("PDF report created.", fa)
                             }.onFailure {
                                 exportMessage = (if (fa) "ساخت فایل PDF ناموفق بود: " else "Could not create the PDF report: ") + (it.localizedMessage ?: if (fa) "خطای نامشخص" else "unknown error")
@@ -902,7 +902,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
 
         item {
             Text(
-                tr("This report contains only readings exposed to PhoneXray by Android public APIs. It is generated and shared locally; it is not uploaded automatically.", fa),
+                tr("This report contains only readings exposed to TVXray by Android public APIs. It is generated and shared locally; it is not uploaded automatically.", fa),
                 color = MaterialTheme.colorScheme.outline, fontSize = 12.sp,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
@@ -965,7 +965,7 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
                 verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 Text(if (isPersian) "مرکز ابزارها" else "TOOL CENTER", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                Text(if (isPersian) "ابزارهای ضروری PhoneXray" else "PhoneXray essentials", color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                Text(if (isPersian) "ابزارهای ضروری TVXray" else "TVXray essentials", color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
                 Text(if (isPersian) "ابزارهای مرتبط کنار هم قرار گرفته‌اند تا سریع‌تر به نتیجه برسی." else "Related tools are grouped together so you can get useful results faster.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             }
         }
@@ -1452,7 +1452,7 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, onOpenAi: ()
                         Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(if (fa) "دستیار هوشمند PhoneXray" else "PhoneXray AI Assistant", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text(if (fa) "دستیار هوشمند TVXray" else "TVXray AI Assistant", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         Text(if (fa) "تحلیل گوشی و پاسخ به پرسش‌ها" else "Understand your device and ask questions", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                         Text(
                             when (aiStatus) {
@@ -1474,8 +1474,8 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, onOpenAi: ()
         }
         item {
             Text(
-                if (fa) "PhoneXray تصویربرداری با اشعه ایکس انجام نمی‌دهد؛ Xray فقط نام گزارش تشخیصی اطلاعات دستگاه است."
-                else "PhoneXray does not perform X-ray imaging; Xray is only the name of its device diagnostics report.",
+                if (fa) "TVXray تصویربرداری با اشعه ایکس انجام نمی‌دهد؛ Xray فقط نام گزارش تشخیصی اطلاعات دستگاه است."
+                else "TVXray does not perform X-ray imaging; Xray is only the name of its device diagnostics report.",
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp
@@ -1816,7 +1816,7 @@ private fun tr(text: String, isPersian: Boolean): String {
         "Display" to "نمایشگر",
         "Battery" to "باتری",
         "MORE TOOLS" to "ابزارهای بیشتر",
-        "Explore PhoneXray" to "بخش‌های تخصصی PhoneXray",
+        "Explore TVXray" to "بخش‌های تخصصی TVXray",
         "Charging" to "در حال شارژ",
         "Discharging" to "در حال تخلیه شارژ",
         "Not charging" to "در حال شارژ نیست",
@@ -1867,9 +1867,9 @@ private fun tr(text: String, isPersian: Boolean): String {
         "unknown error" to "خطای نامشخص",
         "Report saved to on-device history." to "گزارش در تاریخچه همین دستگاه ذخیره شد.",
         "PDF report created." to "فایل PDF گزارش ساخته شد.",
-        "Share PhoneXray report" to "اشتراک‌گذاری گزارش PhoneXray",
+        "Share TVXray report" to "اشتراک‌گذاری گزارش TVXray",
         "No saved reports yet. Use “Save to history” above after a scan." to "هنوز گزارشی ذخیره نشده است. پس از بررسی دستگاه، گزینه «ذخیره در تاریخچه» را انتخاب کنید.",
-        "This report contains only readings exposed to PhoneXray by Android public APIs. It is generated and shared locally; it is not uploaded automatically." to "این گزارش فقط شامل داده‌هایی است که اندروید از طریق APIهای عمومی در اختیار PhoneXray می‌گذارد. گزارش به‌صورت محلی ساخته می‌شود و بدون انتخاب شما جایی بارگذاری نمی‌شود.",
+        "This report contains only readings exposed to TVXray by Android public APIs. It is generated and shared locally; it is not uploaded automatically." to "این گزارش فقط شامل داده‌هایی است که اندروید از طریق APIهای عمومی در اختیار TVXray می‌گذارد. گزارش به‌صورت محلی ساخته می‌شود و بدون انتخاب شما جایی بارگذاری نمی‌شود.",
         "Continuous" to "پیوسته",
         "On change" to "هنگام تغییر",
         "One shot" to "تک‌مرحله‌ای",
@@ -1901,7 +1901,7 @@ private fun tr(text: String, isPersian: Boolean): String {
         "Dynamic sensor metadata" to "فراداده حسگر پویا",
         "Additional information" to "اطلاعات تکمیلی",
         "APP SETTINGS" to "تنظیمات برنامه",
-        "Make PhoneXray yours" to "PhoneXray را مطابق سلیقه‌ات تنظیم کن",
+        "Make TVXray yours" to "TVXray را مطابق سلیقه‌ات تنظیم کن",
         "Your preferences are saved on this device." to "تنظیمات شما روی همین دستگاه ذخیره می‌شوند.",
         "APP LANGUAGE" to "زبان برنامه",
         "APPEARANCE" to "ظاهر برنامه",
@@ -2040,11 +2040,11 @@ private fun tr(text: String, isPersian: Boolean): String {
 
         "Refresh diagnostics" to "به‌روزرسانی اطلاعات",
         "No value reported" to "مقداری گزارش نشده است",
-        "Share PhoneXray report" to "اشتراک‌گذاری گزارش PhoneXray",
+        "Share TVXray report" to "اشتراک‌گذاری گزارش TVXray",
         "PDF report created." to "فایل PDF گزارش ساخته شد",
         "Report saved to on-device history." to "گزارش در تاریخچه دستگاه ذخیره شد",
         "No saved reports yet. Use “Save to history” above after a scan." to "هنوز گزارشی ذخیره نشده است. پس از بررسی دستگاه، از گزینه ذخیره در تاریخچه استفاده کنید.",
-        "This report contains only readings exposed to PhoneXray by Android public APIs. It is generated and shared locally; it is not uploaded automatically." to "این گزارش فقط شامل اطلاعاتی است که اندروید از طریق APIهای عمومی در اختیار PhoneXray قرار می‌دهد. گزارش به‌صورت محلی ساخته و با انتخاب شما به اشتراک گذاشته می‌شود و خودکار بارگذاری نمی‌شود."
+        "This report contains only readings exposed to TVXray by Android public APIs. It is generated and shared locally; it is not uploaded automatically." to "این گزارش فقط شامل اطلاعاتی است که اندروید از طریق APIهای عمومی در اختیار TVXray قرار می‌دهد. گزارش به‌صورت محلی ساخته و با انتخاب شما به اشتراک گذاشته می‌شود و خودکار بارگذاری نمی‌شود."
     ).toMap()
     return translations[text] ?: when {
         text.startsWith("Source: ") -> "منبع: " + text.removePrefix("Source: ")
@@ -2124,8 +2124,8 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
         } else {
             android.widget.Toast.makeText(
                 context,
-                if (preferences.language == AppLanguage.PERSIAN) "از صفحه اصلی گوشی، بخش ابزارک‌ها را باز کن و PhoneXray را انتخاب کن."
-                else "Open Widgets from your home screen and choose PhoneXray.",
+                if (preferences.language == AppLanguage.PERSIAN) "از صفحه اصلی گوشی، بخش ابزارک‌ها را باز کن و TVXray را انتخاب کن."
+                else "Open Widgets from your home screen and choose TVXray.",
                 android.widget.Toast.LENGTH_LONG
             ).show()
         }
@@ -2140,7 +2140,7 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
         item {
             Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface)), RoundedCornerShape(26.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(if (fa) "شخصی‌سازی" else "PERSONALIZATION", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
-                Text(if (fa) "تنظیمات PhoneXray" else "Make PhoneXray yours", color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                Text(if (fa) "تنظیمات TVXray" else "Make TVXray yours", color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
                 Text(if (fa) "زبان، ظاهر و کنترل داده‌های محلی برنامه را مدیریت کن." else "Manage language, appearance and local app data.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             }
         }
@@ -2156,7 +2156,7 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
         item { SettingsGroup(if (fa) "اعلان‌ها و هشدارهای دستگاه" else "DEVICE NOTIFICATIONS & ALERTS") {
             Text(
                 if (fa) "اعلان وضعیت، آخرین اطلاعاتی را که هنگام بازبودن برنامه جمع‌آوری شده نمایش می‌دهد؛ پایش مخفی یا دائمی در پس‌زمینه انجام نمی‌شود."
-                else "The status notification shows the latest snapshot collected while the app is active. PhoneXray does not silently monitor in the background.",
+                else "The status notification shows the latest snapshot collected while the app is active. TVXray does not silently monitor in the background.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp
             )
@@ -2228,7 +2228,7 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
                 fontSize = 14.sp
             )
             TextButton(onClick = { showQuickGuide = true }) {
-                Text(if (fa) "راهنمای استفاده از برنامه" else "How to use PhoneXray", color = MaterialTheme.colorScheme.primary)
+                Text(if (fa) "راهنمای استفاده از برنامه" else "How to use TVXray", color = MaterialTheme.colorScheme.primary)
             }
             TextButton(onClick = { showPrivacyPolicy = true }) {
                 Text(if (fa) "سیاست کامل حریم خصوصی" else "Full privacy policy", color = MaterialTheme.colorScheme.primary)
@@ -2262,8 +2262,8 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
         } }
         item { SettingsGroup(if (fa) "اشتراک‌گذاری اطلاعات با دستیار هوشمند" else "AI DEVICE DATA SHARING") {
             Text(
-                if (fa) "پس از تأیید اولیه، خلاصه ساختاریافته‌ای از اطلاعات فنی جمع‌آوری‌شده دستگاه، هر بار همراه پیام AI به سرور PhoneXray روی Cloudflare ارسال می‌شود. این کار اختیاری است و هر زمان می‌توانی خاموشش کنی."
-                else "After first-use approval, a limited technical device summary is sent by default with online assistant messages to the PhoneXray Cloudflare Worker. This is optional and can be disabled at any time.",
+                if (fa) "پس از تأیید اولیه، خلاصه ساختاریافته‌ای از اطلاعات فنی جمع‌آوری‌شده دستگاه، هر بار همراه پیام AI به سرور TVXray روی Cloudflare ارسال می‌شود. این کار اختیاری است و هر زمان می‌توانی خاموشش کنی."
+                else "After first-use approval, a limited technical device summary is sent by default with online assistant messages to the TVXray Cloudflare Worker. This is optional and can be disabled at any time.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 14.sp
             )
@@ -2290,7 +2290,7 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
             }
         } }
         item { SettingsGroup(if (fa) "درباره برنامه" else "ABOUT") {
-            Text("PhoneXray  •  v${com.sepehrirl.phonexray.BuildConfig.VERSION_NAME}", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+            Text("TVXray  •  v${com.sepehrirl.phonexray.BuildConfig.VERSION_NAME}", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
             Text(if (fa) "ابزار بررسی اطلاعاتی که اندروید از طریق APIهای عمومی ارائه می‌کند." else "A diagnostic explorer for information exposed through public Android APIs.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         } }
     }
@@ -2303,8 +2303,8 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
             title = { Text(if (fa) "اجازه ارسال خلاصه دستگاه" else "Allow device summary sharing") },
             text = {
                 Text(
-                    if (fa) "با فعال‌کردن این گزینه، خلاصه‌ای از مقادیر فنی موجود مانند سازنده و مدل، نسخه اندروید، پردازنده، RAM و حافظه، باتری، نمایشگر، سخت‌افزار، دوربین، شبکه و حسگرها همراه هر پیام به سرور PhoneXray روی Cloudflare ارسال می‌شود؛ فقط مقادیر در دسترس Android فرستاده می‌شوند و شناسه‌های یکتای ساخت حذف می‌شوند. این کار برای گفت‌وگو ضروری نیست و هر زمان می‌توانی خاموشش کنی."
-                    else "When enabled, a summary of available technical readings—manufacturer and model, Android version, processor, RAM and storage, battery, display, hardware, cameras, network, and sensors—is sent with each message to the PhoneXray Cloudflare Worker. Only values exposed by Android are included; unique build identifiers are excluded. Chat works without sharing, and you can disable it at any time."
+                    if (fa) "با فعال‌کردن این گزینه، خلاصه‌ای از مقادیر فنی موجود مانند سازنده و مدل، نسخه اندروید، پردازنده، RAM و حافظه، باتری، نمایشگر، سخت‌افزار، دوربین، شبکه و حسگرها همراه هر پیام به سرور TVXray روی Cloudflare ارسال می‌شود؛ فقط مقادیر در دسترس Android فرستاده می‌شوند و شناسه‌های یکتای ساخت حذف می‌شوند. این کار برای گفت‌وگو ضروری نیست و هر زمان می‌توانی خاموشش کنی."
+                    else "When enabled, a summary of available technical readings—manufacturer and model, Android version, processor, RAM and storage, battery, display, hardware, cameras, network, and sensors—is sent with each message to the TVXray Cloudflare Worker. Only values exposed by Android are included; unique build identifiers are excluded. Chat works without sharing, and you can disable it at any time."
                 )
             },
             confirmButton = {
@@ -2332,21 +2332,21 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
 @Composable
 private fun QuickGuideDialog(isPersian: Boolean, onDismiss: () -> Unit) {
     val guide = if (isPersian) """
-راهنمای سریع PhoneXray
+راهنمای سریع TVXray
 
 ۱. صفحه خانه: نمای کلی دستگاه و وضعیت‌های اصلی را ببین.
 ۲. ابزارها: گزارش تشخیصی، حسگرها، اطلاعات سیستم و آزمایش‌های سخت‌افزاری را باز کن.
 ۳. گزارش‌ها: گزارش را ذخیره کن، از تاریخچه ببین یا در صورت نیاز PDF بگیر.
-۴. دستیار هوشمند: برای پرسش درباره گوشی و اندروید به اینترنت وصل شو. پیام‌های ارسالی برای پاسخ‌گویی به سرور PhoneXray روی Cloudflare فرستاده می‌شوند.
+۴. دستیار هوشمند: برای پرسش درباره تلویزیون و Android TV به اینترنت وصل شو. پیام‌های ارسالی برای پاسخ‌گویی به سرور TVXray روی Cloudflare فرستاده می‌شوند.
 ۵. پس از تأیید اولیه، ارسال خلاصه‌ای از مقادیر فنی موجود دستگاه به‌طور پیش‌فرض روشن است؛ این خلاصه می‌تواند شامل سازنده و مدل، نسخه اندروید، پردازنده، RAM و فضای ذخیره‌سازی، وضعیت باتری و دما، مشخصات نمایشگر، قابلیت‌های سخت‌افزاری، دوربین‌ها، قدرت سیگنال Wi‑Fi و نام حسگرهای شناسایی‌شده باشد. فقط مقادیری که Android ارائه می‌کند ارسال می‌شوند؛ شناسه‌های یکتای ساخت مانند Build fingerprint و Bootloader، مخاطبین، پیام‌ها، تماس‌ها، مکان، برنامه‌های نصب‌شده و فایل‌های خصوصی ارسال نمی‌شوند. هر زمان می‌توانی اشتراک‌گذاری را در تنظیمات یا صفحه AI خاموش کنی.
 ۶. اعلان‌ها و ویجت‌ها: اعلان وضعیت و هشدارها را در تنظیمات فعال کن. از همان بخش می‌توانی ویجت کوچک، متوسط یا داشبورد بزرگ را مستقیماً به صفحه اصلی اضافه کنی. ویجت‌ها اطلاعات آخرین بررسی را نشان می‌دهند و تازه‌سازی دستی دارند؛ پایش دائمی پس‌زمینه ندارند.
 """ .trimIndent() else """
-PhoneXray quick guide
+TVXray quick guide
 
 1. Home: review the device overview and key status information.
 2. Tools: open diagnostic reports, sensors, system information, and hardware tests.
 3. Reports: save a report, view it in history, or export a PDF when needed.
-4. AI assistant: connect to the internet to ask about your phone and Android. Submitted messages are sent to the PhoneXray Cloudflare Worker for a reply.
+4. AI assistant: connect to the internet to ask about your TV and Android TV. Submitted messages are sent to the TVXray Cloudflare Worker for a reply.
 5. After first-use approval, sharing a limited technical device summary is on by default; you can turn it off in Settings or on the AI screen.
 6. Notifications and widgets: enable status notifications and alerts in Settings. Add the compact, medium, or large dashboard widget directly from the same screen. Widgets show the latest snapshot and support manual refresh; they do not continuously monitor in the background.
 """ .trimIndent()
@@ -2369,11 +2369,11 @@ PhoneXray quick guide
 @Composable
 private fun PrivacyPolicyDialog(isPersian: Boolean, onDismiss: () -> Unit) {
     val policyText = if (isPersian) """
-سیاست حریم خصوصی PhoneXray
+سیاست حریم خصوصی TVXray
 آخرین به‌روزرسانی: ۲۰ دسامبر ۲۰۲۶
 
 ۱. خلاصه
-PhoneXray یک ابزار تشخیصی است که اطلاعات عمومی دستگاه را به‌صورت محلی نمایش می‌دهد و یک دستیار هوشمند آنلاین اختیاری دارد. قابلیت‌های تشخیصی معمولی به حساب کاربری نیاز ندارند؛ استفاده از دستیار AI به اینترنت وابسته است.
+TVXray یک ابزار تشخیصی است که اطلاعات عمومی دستگاه را به‌صورت محلی نمایش می‌دهد و یک دستیار هوشمند آنلاین اختیاری دارد. قابلیت‌های تشخیصی معمولی به حساب کاربری نیاز ندارند؛ استفاده از دستیار AI به اینترنت وابسته است.
 
 ۲. اطلاعاتی که روی دستگاه پردازش می‌شوند
 بسته به قابلیت‌هایی که باز می‌کنید، برنامه ممکن است اطلاعات فنی دستگاه مانند سازنده و مدل، نسخه اندروید، حافظه، فضای ذخیره‌سازی، مشخصات نمایشگر، وضعیت باتری، وضعیت حرارتی عمومی، اطلاعات ساخت سیستم، قابلیت‌های اعلام‌شده سخت‌افزار و فهرست حسگرهای قابل مشاهده را بخواند.
@@ -2391,13 +2391,13 @@ PhoneXray یک ابزار تشخیصی است که اطلاعات عمومی د�
 برای بررسی اتصال و استفاده از دستیار هوشمند، برنامه از اینترنت و وضعیت اتصال شبکه استفاده می‌کند. اگر اعلان‌ها را در تنظیمات فعال کنید، مجوز اعلان اندروید درخواست می‌شود. ردکردن این مجوز مانع استفاده از سایر قابلیت‌های برنامه نیست. به مخاطبین، پیامک‌ها، تماس‌ها، موقعیت مکانی، دوربین، میکروفون، گذرواژه‌ها یا فایل‌های خصوصی سایر برنامه‌ها دسترسی نمی‌گیرد. داده‌های محدود یا پشتیبانی‌نشده به‌عنوان ناموجود یا محدود نمایش داده می‌شوند و حدس زده نمی‌شوند.
 
 ۶. تبلیغات، تحلیل‌گر و ردیابی
-نسخه فعلی تبلیغات، حساب کاربری یا ردیابی تبلیغاتی ندارد. برای دریافت پاسخ AI، حداکثر ۱۲ پیام اخیر گفت‌وگوی جاری همراه هر درخواست به سرور PhoneXray روی Cloudflare Workers AI فرستاده می‌شود. گفت‌وگوی جاری فقط در حافظه موقت برنامه نگهداری می‌شود؛ تاریخچه دائمی ساخته نمی‌شود و با شروع گفت‌وگوی جدید یا پایان فرایند برنامه پاک می‌شود. Worker مکالمه‌ها را در پایگاه داده ذخیره نمی‌کند و متن پیام‌ها را در گزارش‌های برنامه ثبت نمی‌کند. برای محدودسازی تعداد درخواست‌ها، Worker نشانی IP ارائه‌شده در سرآیند درخواست را به‌صورت موقت در حافظه خود به‌عنوان کلید محدودکننده استفاده می‌کند؛ این کلید در پایگاه داده برنامه ذخیره نمی‌شود. پس از تأیید اولیه شما، خلاصه‌ای ساختاریافته از مقادیر فنی موجود دستگاه به‌طور پیش‌فرض همراه درخواست‌های AI ارسال می‌شود. این خلاصه می‌تواند شامل سازنده و مدل، نسخه اندروید، پردازنده، RAM و فضای ذخیره‌سازی، وضعیت باتری و دما، مشخصات نمایشگر، قابلیت‌های سخت‌افزاری، دوربین‌ها، قدرت سیگنال Wi‑Fi و نام حسگرهای شناسایی‌شده باشد؛ فقط مقادیری که Android ارائه می‌کند ارسال می‌شوند. شناسه‌های یکتای ساخت مانند Build fingerprint و Bootloader، مخاطبین، پیام‌ها، تماس‌ها، موقعیت مکانی، برنامه‌های نصب‌شده و فایل‌های شخصی ارسال نمی‌شوند. می‌توانید این گزینه را هر زمان از تنظیمات یا صفحه AI خاموش کنید؛ در صورت ردکردن درخواست اولیه نیز خلاصه دستگاه ارسال نخواهد شد. Cloudflare نیز ممکن است فراداده‌های شبکه را طبق شرایط و سیاست‌های سرویس خود پردازش کند.
+نسخه فعلی تبلیغات، حساب کاربری یا ردیابی تبلیغاتی ندارد. برای دریافت پاسخ AI، حداکثر ۱۲ پیام اخیر گفت‌وگوی جاری همراه هر درخواست به سرور TVXray روی Cloudflare Workers AI فرستاده می‌شود. گفت‌وگوی جاری فقط در حافظه موقت برنامه نگهداری می‌شود؛ تاریخچه دائمی ساخته نمی‌شود و با شروع گفت‌وگوی جدید یا پایان فرایند برنامه پاک می‌شود. Worker مکالمه‌ها را در پایگاه داده ذخیره نمی‌کند و متن پیام‌ها را در گزارش‌های برنامه ثبت نمی‌کند. برای محدودسازی تعداد درخواست‌ها، Worker نشانی IP ارائه‌شده در سرآیند درخواست را به‌صورت موقت در حافظه خود به‌عنوان کلید محدودکننده استفاده می‌کند؛ این کلید در پایگاه داده برنامه ذخیره نمی‌شود. پس از تأیید اولیه شما، خلاصه‌ای ساختاریافته از مقادیر فنی موجود دستگاه به‌طور پیش‌فرض همراه درخواست‌های AI ارسال می‌شود. این خلاصه می‌تواند شامل سازنده و مدل، نسخه اندروید، پردازنده، RAM و فضای ذخیره‌سازی، وضعیت باتری و دما، مشخصات نمایشگر، قابلیت‌های سخت‌افزاری، دوربین‌ها، قدرت سیگنال Wi‑Fi و نام حسگرهای شناسایی‌شده باشد؛ فقط مقادیری که Android ارائه می‌کند ارسال می‌شوند. شناسه‌های یکتای ساخت مانند Build fingerprint و Bootloader، مخاطبین، پیام‌ها، تماس‌ها، موقعیت مکانی، برنامه‌های نصب‌شده و فایل‌های شخصی ارسال نمی‌شوند. می‌توانید این گزینه را هر زمان از تنظیمات یا صفحه AI خاموش کنید؛ در صورت ردکردن درخواست اولیه نیز خلاصه دستگاه ارسال نخواهد شد. Cloudflare نیز ممکن است فراداده‌های شبکه را طبق شرایط و سیاست‌های سرویس خود پردازش کند.
 
 ۷. نگهداری و حذف
 گزارش‌های ذخیره‌شده تا زمانی که آن‌ها را از بخش تاریخچه حذف کنید روی دستگاه باقی می‌مانند. فایل‌های PDF موقت را می‌توانید از همین صفحه تنظیمات پاک کنید. حذف برنامه نیز داده‌های خصوصی محلی آن را طبق رفتار استاندارد Android حذف می‌کند؛ فایل‌هایی که قبلاً با برنامه دیگری به اشتراک گذاشته‌اید تابع سیاست همان برنامه هستند.
 
 ۸. کودکان و نوجوانان
-PhoneXray اطلاعات شخصی کاربران را برای ایجاد حساب یا تبلیغات درخواست نمی‌کند. استفاده از قابلیت اشتراک‌گذاری گزارش باید با آگاهی از محتوای فایل و مقصد انجام شود.
+TVXray اطلاعات شخصی کاربران را برای ایجاد حساب یا تبلیغات درخواست نمی‌کند. استفاده از قابلیت اشتراک‌گذاری گزارش باید با آگاهی از محتوای فایل و مقصد انجام شود.
 
 ۹. تغییرات سیاست
 در صورت تغییر اساسی در نحوه پردازش داده‌ها، این متن و تاریخ به‌روزرسانی آن اصلاح خواهد شد.
@@ -2405,11 +2405,11 @@ PhoneXray اطلاعات شخصی کاربران را برای ایجاد حسا
 ۱۰. پشتیبانی
 برای پرسش یا گزارش مشکل می‌توانید با شماره 09932883293 تماس بگیرید یا به sepehr2sodoury@gmail.com ایمیل بزنید.
 """.trimIndent() else """
-PhoneXray Privacy Policy
+TVXray Privacy Policy
 Last updated: December 20, 2026
 
 1. Overview
-PhoneXray is a diagnostic utility that displays public device information locally and includes an optional online AI assistant. Core diagnostics do not require an account; the AI assistant requires an internet connection.
+TVXray is a diagnostic utility that displays public device information locally and includes an optional online AI assistant. Core diagnostics do not require an account; the AI assistant requires an internet connection.
 
 2. Information processed on your device
 Depending on the screens you open, the app may read technical device information such as manufacturer and model, Android version, memory, storage, display specifications, battery state, public thermal status, system build information, Android-declared hardware capabilities, and the sensors exposed by the device.
@@ -2427,13 +2427,13 @@ If you choose Export and share PDF, Android opens the system share sheet. The fi
 The app uses internet and network-state access for connectivity checks and its online AI assistant. If you enable notifications in Settings, Android's notification permission is requested; declining it does not block other app features. The app does not access contacts, SMS, call logs, location, camera, microphone, passwords, or private files belonging to other apps. Restricted or unsupported readings are labelled accordingly rather than guessed.
 
 6. Ads, analytics, and tracking
-The current version has no ads, account system, or advertising-ID tracking. Up to the 12 most recent messages in the current chat are sent with each AI request to the PhoneXray Cloudflare Worker. The current chat is held only in the app's temporary memory; no persistent chat history is created, and it is cleared when you start a new chat or the app process ends. The Worker does not store conversations in the app database or log prompt contents in application logs. To rate-limit requests, the Worker temporarily uses the request IP supplied in a request header as an in-memory limiter key; this key is not stored in the app database. After you approve the first-use prompt, a structured summary of available technical device readings is sent by default with AI requests. It may include manufacturer and model, Android version, processor, RAM and storage, battery and thermal state, display specifications, hardware capabilities, cameras, Wi-Fi signal strength, and detected sensor names; only values exposed by Android are included. Unique build identifiers such as Build fingerprint and Bootloader, contacts, messages, calls, location, installed apps, and private files are not sent. You can turn this option off at any time in Settings or on the AI screen. If you decline the first-use prompt, no device summary is sent. Cloudflare may also process network metadata under its applicable service terms and policies.
+The current version has no ads, account system, or advertising-ID tracking. Up to the 12 most recent messages in the current chat are sent with each AI request to the TVXray Cloudflare Worker. The current chat is held only in the app's temporary memory; no persistent chat history is created, and it is cleared when you start a new chat or the app process ends. The Worker does not store conversations in the app database or log prompt contents in application logs. To rate-limit requests, the Worker temporarily uses the request IP supplied in a request header as an in-memory limiter key; this key is not stored in the app database. After you approve the first-use prompt, a structured summary of available technical device readings is sent by default with AI requests. It may include manufacturer and model, Android version, processor, RAM and storage, battery and thermal state, display specifications, hardware capabilities, cameras, Wi-Fi signal strength, and detected sensor names; only values exposed by Android are included. Unique build identifiers such as Build fingerprint and Bootloader, contacts, messages, calls, location, installed apps, and private files are not sent. You can turn this option off at any time in Settings or on the AI screen. If you decline the first-use prompt, no device summary is sent. Cloudflare may also process network metadata under its applicable service terms and policies.
 
 7. Retention and deletion
 Saved reports remain on this device until you delete them from report history. Temporary PDF files can be cleared from this Settings screen. Uninstalling the app removes its private local data according to standard Android behavior; files previously shared with another app are governed by that app's policies.
 
 8. Children and teens
-PhoneXray does not request personal information to create an account or serve ads. Report sharing should be done with awareness of the file contents and selected destination.
+TVXray does not request personal information to create an account or serve ads. Report sharing should be done with awareness of the file contents and selected destination.
 
 9. Policy changes
 If data practices materially change, this policy and its update date will be revised.
