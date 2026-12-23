@@ -45,6 +45,8 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.graphics.graphicsLayer
@@ -441,6 +443,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                 ExpandedToolsMenu(
                     hazeState = hazeState,
                     isPersian = fa,
+                    isTelevision = isTelevision,
                     visible = isToolsMenuExpanded,
                     onNavigate = { destination ->
                         isToolsMenuExpanded = false
@@ -622,11 +625,18 @@ private fun FloatingGlassNavigationBar(
 private fun ExpandedToolsMenu(
     hazeState: HazeState,
     isPersian: Boolean,
+    isTelevision: Boolean,
     visible: Boolean,
     onNavigate: (Int) -> Unit,
     modifier: Modifier = Modifier
-) {
+ ) {
     val layoutDirection = LocalLayoutDirection.current
+    val firstToolFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(visible, isTelevision) {
+        if (tvToolsMenuShouldRequestInitialFocus(isTelevision, visible)) {
+            firstToolFocusRequester.requestFocus()
+        }
+    }
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
@@ -654,7 +664,8 @@ private fun ExpandedToolsMenu(
                 )
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.64f), shape)
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), shape)
-                .padding(10.dp),
+                .padding(10.dp)
+                .focusGroup(),
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Text(
@@ -664,7 +675,12 @@ private fun ExpandedToolsMenu(
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold
             )
-            NavigationMenuItem(Icons.Default.Memory, if (isPersian) "آزمایشگاه حسگرها" else "Sensor lab", onNavigate = { onNavigate(1) })
+            NavigationMenuItem(
+                Icons.Default.Memory,
+                if (isPersian) "آزمایشگاه حسگرها" else "Sensor lab",
+                onNavigate = { onNavigate(1) },
+                focusRequester = firstToolFocusRequester
+            )
             NavigationMenuItem(Icons.Default.Tv, if (isPersian) "مشخصات نمایشگر" else "Display", onNavigate = { onNavigate(2) })
             NavigationMenuItem(Icons.Default.BatteryChargingFull, if (isPersian) "باتری و دما" else "Battery & thermal", onNavigate = { onNavigate(3) })
             NavigationMenuItem(Icons.Default.MoreHoriz, if (isPersian) "ابزارهای بیشتر" else "More tools", onNavigate = { onNavigate(4) })
@@ -676,11 +692,13 @@ private fun ExpandedToolsMenu(
 private fun NavigationMenuItem(
     icon: ImageVector,
     label: String,
-    onNavigate: () -> Unit
+    onNavigate: () -> Unit,
+    focusRequester: FocusRequester? = null
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .clip(RoundedCornerShape(15.dp))
             .clickable(onClick = onNavigate)
             .padding(horizontal = 10.dp, vertical = 10.dp),
