@@ -753,6 +753,7 @@ private fun ExpandedToolsMenu(
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun NavigationMenuItem(
     icon: ImageVector,
