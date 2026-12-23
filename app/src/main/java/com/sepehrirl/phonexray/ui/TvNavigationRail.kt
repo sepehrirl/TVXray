@@ -64,6 +64,7 @@ internal fun TvNavigationRail(
     onToggleTools: () -> Unit,
     toolsExpanded: Boolean,
     toolsMenuFocusRequester: FocusRequester? = null,
+    railWidthDp: Int = 156,
     modifier: Modifier = Modifier
 ) {
     // Restore the last focused rail item when focus returns from page content.
@@ -102,7 +103,7 @@ internal fun TvNavigationRail(
     }
 
     Surface(
-        modifier = modifier.width(156.dp),
+        modifier = modifier.width(railWidthDp.dp),
         shape = RoundedCornerShape(26.dp),
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
         tonalElevation = 5.dp,
