@@ -20,3 +20,12 @@ internal fun tvDisplayHorizontalPaddingDp(widthDp: Int): Int = when {
 
 internal fun tvSettingsBottomPaddingDp(isTelevision: Boolean): Int =
     if (isTelevision) 32 else 112
+
+internal fun tvDisplayDetailFocusBorderWidthDp(isTelevision: Boolean, isFocused: Boolean): Int =
+    if (isTelevision && isFocused) 3 else 0
+
+internal fun tvDisplayDetailMinimumHeightDp(isTelevision: Boolean): Int =
+    if (isTelevision) 72 else 48
+
+internal fun tvDisplayHeroPaddingDp(isTelevision: Boolean): Int =
+    if (isTelevision) 28 else 20
