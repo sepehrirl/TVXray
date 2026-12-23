@@ -23,4 +23,18 @@ class TvDisplayProfilePolicyTest {
         assertEquals(32, tvSettingsBottomPaddingDp(true))
         assertEquals(112, tvSettingsBottomPaddingDp(false))
     }
+    @Test
+    fun displayDetailCardsShowRemoteFocusAndUseReadableTargets() {
+        assertEquals(0, tvDisplayDetailFocusBorderWidthDp(false, true))
+        assertEquals(0, tvDisplayDetailFocusBorderWidthDp(true, false))
+        assertEquals(3, tvDisplayDetailFocusBorderWidthDp(true, true))
+        assertEquals(48, tvDisplayDetailMinimumHeightDp(false))
+        assertEquals(72, tvDisplayDetailMinimumHeightDp(true))
+    }
+
+    @Test
+    fun displayHeroUsesTvSizedSpacingWithoutChangingPhoneSpacing() {
+        assertEquals(20, tvDisplayHeroPaddingDp(false))
+        assertEquals(28, tvDisplayHeroPaddingDp(true))
+    }
 }
