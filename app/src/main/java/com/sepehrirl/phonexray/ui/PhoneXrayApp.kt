@@ -2513,13 +2513,13 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
             }
         }
         item { SettingsGroup(if (fa) "زبان برنامه" else "APP LANGUAGE") {
-            SettingsChoice(if (fa) "فارسی" else "Persian", preferences.language == AppLanguage.PERSIAN) { viewModel.setLanguage(AppLanguage.PERSIAN) , isTelevision = isTelevision) }
-            SettingsChoice(if (fa) "انگلیسی" else "English", preferences.language == AppLanguage.ENGLISH) { viewModel.setLanguage(AppLanguage.ENGLISH) , isTelevision = isTelevision) }
+            SettingsChoice(if (fa) "فارسی" else "Persian", preferences.language == AppLanguage.PERSIAN, onClick = { viewModel.setLanguage(AppLanguage.PERSIAN) }, isTelevision = isTelevision)
+            SettingsChoice(if (fa) "انگلیسی" else "English", preferences.language == AppLanguage.ENGLISH, onClick = { viewModel.setLanguage(AppLanguage.ENGLISH) }, isTelevision = isTelevision)
         } }
         item { SettingsGroup(if (fa) "ظاهر برنامه" else "APPEARANCE") {
-            SettingsChoice(if (fa) "تیره" else "Dark", preferences.themeMode == AppThemeMode.DARK) { viewModel.setTheme(AppThemeMode.DARK) , isTelevision = isTelevision) }
-            SettingsChoice(if (fa) "روشن" else "Light", preferences.themeMode == AppThemeMode.LIGHT) { viewModel.setTheme(AppThemeMode.LIGHT) , isTelevision = isTelevision) }
-            SettingsChoice(if (fa) "مطابق سیستم" else "Follow system", preferences.themeMode == AppThemeMode.SYSTEM) { viewModel.setTheme(AppThemeMode.SYSTEM) , isTelevision = isTelevision) }
+            SettingsChoice(if (fa) "تیره" else "Dark", preferences.themeMode == AppThemeMode.DARK, onClick = { viewModel.setTheme(AppThemeMode.DARK) }, isTelevision = isTelevision)
+            SettingsChoice(if (fa) "روشن" else "Light", preferences.themeMode == AppThemeMode.LIGHT, onClick = { viewModel.setTheme(AppThemeMode.LIGHT) }, isTelevision = isTelevision)
+            SettingsChoice(if (fa) "مطابق سیستم" else "Follow system", preferences.themeMode == AppThemeMode.SYSTEM, onClick = { viewModel.setTheme(AppThemeMode.SYSTEM) }, isTelevision = isTelevision)
         } }
         item { SettingsGroup(if (fa) "اعلان‌ها و هشدارهای دستگاه" else "DEVICE NOTIFICATIONS & ALERTS") {
             Text(
