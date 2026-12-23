@@ -78,7 +78,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
@@ -759,7 +758,7 @@ private fun AiSuggestedPrompts(
                                     )
                                 } else Modifier
                             )
-                            .sizeIn(minHeight = tvAiSuggestionMinimumHeightDp(isTelevision).dp)
+                            .heightIn(min = tvAiSuggestionMinimumHeightDp(isTelevision).dp)
                             .clickable { onSelect(suggestion.text) },
                         shape = RoundedCornerShape(15.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f),
