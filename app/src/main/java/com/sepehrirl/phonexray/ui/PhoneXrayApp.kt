@@ -108,6 +108,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.Lifecycle
@@ -171,8 +173,26 @@ import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PhoneXrayApp(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences, historyViewModel: ReportHistoryViewModel, aiViewModel: PhoneXrayAiViewModel, healthViewModel: DeviceHealthViewModel) {
-    CompositionLocalProvider(LocalLayoutDirection provides if (preferences.usesRtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+fun PhoneXrayApp(
+    viewModel: DiagnosticsViewModel,
+    preferencesViewModel: AppPreferencesViewModel,
+    preferences: AppPreferences,
+    historyViewModel: ReportHistoryViewModel,
+    aiViewModel: PhoneXrayAiViewModel,
+    healthViewModel: DeviceHealthViewModel,
+    isTelevision: Boolean = false
+) {
+    val currentDensity = LocalDensity.current
+    val tvAwareDensity = remember(currentDensity, isTelevision) {
+        Density(
+            density = currentDensity.density,
+            fontScale = currentDensity.fontScale * if (isTelevision) 1.12f else 1f
+        )
+    }
+    CompositionLocalProvider(
+        LocalLayoutDirection provides if (preferences.usesRtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+        LocalDensity provides tvAwareDensity
+    ) {
         PhoneXrayContent(viewModel, preferencesViewModel, preferences, historyViewModel, aiViewModel, healthViewModel)
     }
 }
