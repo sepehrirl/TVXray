@@ -49,6 +49,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -1790,6 +1791,7 @@ private fun TvDashboard(
                             title = tr(title, fa),
                             reading = reading,
                             isPersian = fa,
+                            isTelevision = true,
                             modifier = Modifier.weight(1f).heightIn(min = 156.dp)
                         )
                     }
@@ -1827,7 +1829,15 @@ private fun TvDashboard(
 }
 
 @Composable
-private fun DashboardMetricCard(title: String, reading: DiagnosticReading<*>, isPersian: Boolean, modifier: Modifier = Modifier) {
+private fun DashboardMetricCard(
+    title: String,
+    reading: DiagnosticReading<*>,
+    isPersian: Boolean,
+    modifier: Modifier = Modifier,
+    isTelevision: Boolean = false
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(21.dp)
     val available = reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE
     val displayValue = when (val value = reading.value) {
         is Long -> formatBytes(value)
@@ -1837,7 +1847,16 @@ private fun DashboardMetricCard(title: String, reading: DiagnosticReading<*>, is
         else -> value.toString()
     }
     Column(
-        modifier = modifier.heightIn(min = 132.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(21.dp)).padding(14.dp),
+        modifier = modifier
+            .heightIn(min = 132.dp)
+            .onFocusChanged { isFocused = it.isFocused }
+            .then(if (tvDashboardMetricCardFocusEnabled(isTelevision)) Modifier.focusable() else Modifier)
+            .then(
+                if (isFocused) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, shape)
+                else Modifier
+            )
+            .background(MaterialTheme.colorScheme.surface, shape)
+            .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
