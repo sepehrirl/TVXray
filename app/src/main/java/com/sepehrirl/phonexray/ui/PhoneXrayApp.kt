@@ -1179,7 +1179,7 @@ private fun DeviceDetailsHub(
             }
         }
         when (selectedSection) {
-            0 -> system?.let { SystemIntelligenceScreen(it, isPersian, Modifier.weight(1f)) }
+            0 -> system?.let { SystemIntelligenceScreen(it, isPersian, Modifier.weight(1f), isTelevision) }
                 ?: LoadingPanel(if (isPersian) "در حال دریافت اطلاعات سیستم…" else "Loading system details…", Modifier.weight(1f))
             1 -> hardware?.let { HardwareDiagnosticsScreen(it, isPersian, Modifier.weight(1f), isTelevision) }
                 ?: LoadingPanel(if (isPersian) "در حال دریافت اطلاعات سخت‌افزار…" else "Loading hardware details…", Modifier.weight(1f))
@@ -1343,7 +1343,12 @@ private fun HardwareReadingCard(
 }
 
 @Composable
-private fun SystemIntelligenceScreen(snapshot: SystemSnapshot, isPersian: Boolean, modifier: Modifier = Modifier) {
+private fun SystemIntelligenceScreen(
+    snapshot: SystemSnapshot,
+    isPersian: Boolean,
+    modifier: Modifier = Modifier,
+    isTelevision: Boolean = false
+) {
     val fa = isPersian
     val readings = listOf(
         "Device codename" to snapshot.deviceCodename,
@@ -1360,10 +1365,19 @@ private fun SystemIntelligenceScreen(snapshot: SystemSnapshot, isPersian: Boolea
         "Process architecture" to snapshot.processArchitecture,
         "System uptime" to snapshot.uptime
     )
+    val horizontalPadding = tvSystemIntelligenceHorizontalPaddingDp(
+        isTelevision,
+        LocalConfiguration.current.screenWidthDp
+    )
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(
+            start = horizontalPadding.dp,
+            top = tvSystemIntelligenceTopPaddingDp(isTelevision).dp,
+            end = horizontalPadding.dp,
+            bottom = tvSystemIntelligenceBottomPaddingDp(isTelevision).dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(tvSystemIntelligenceItemSpacingDp(isTelevision).dp)
     ) {
         item {
             DiagnosticScreenHeader(
@@ -1373,12 +1387,13 @@ private fun SystemIntelligenceScreen(snapshot: SystemSnapshot, isPersian: Boolea
             )
         }
         items(readings, key = { it.first }) { (title, reading) ->
-            SystemReadingCard(tr(title, fa), reading, fa)
+            SystemReadingCard(tr(title, fa), reading, fa, isTelevision)
         }
         item {
             Text(
                 tr("Build fingerprint and bootloader strings are shown as reported by Android. They do not prove that a device is secure, rooted, genuine, or free from modification.", fa),
-                color = MaterialTheme.colorScheme.outline, fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.outline,
+                fontSize = 12.sp,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
         }
@@ -1386,15 +1401,34 @@ private fun SystemIntelligenceScreen(snapshot: SystemSnapshot, isPersian: Boolea
 }
 
 @Composable
-private fun SystemReadingCard(title: String, reading: DiagnosticReading<String>, isPersian: Boolean) {
-    DiagnosticValueCard(
-        title = title,
-        value = reading.value ?: tr("Not reported", isPersian),
-        statusLabel = localizedStatus(reading.status.name, isPersian),
-        isAvailable = reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE,
-        source = tr(reading.source, isPersian),
-        note = reading.note?.let { tr(it, isPersian) }
-    )
+private fun SystemReadingCard(
+    title: String,
+    reading: DiagnosticReading<String>,
+    isPersian: Boolean,
+    isTelevision: Boolean
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(20.dp)
+    Box(
+        modifier = Modifier.fillMaxWidth()
+            .onFocusChanged { isFocused = it.isFocused }
+            .border(
+                tvSystemReadingFocusBorderWidthDp(isTelevision, isFocused).dp,
+                MaterialTheme.colorScheme.primary,
+                shape
+            )
+            .heightIn(min = tvSystemReadingMinimumHeightDp(isTelevision).dp)
+            .then(if (isTelevision) Modifier.focusable() else Modifier)
+    ) {
+        DiagnosticValueCard(
+            title = title,
+            value = reading.value ?: tr("Not reported", isPersian),
+            statusLabel = localizedStatus(reading.status.name, isPersian),
+            isAvailable = reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE,
+            source = tr(reading.source, isPersian),
+            note = reading.note?.let { tr(it, isPersian) }
+        )
+    }
 }
 
 @Composable
