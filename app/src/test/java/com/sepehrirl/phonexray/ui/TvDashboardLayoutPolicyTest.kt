@@ -33,4 +33,19 @@ class TvDashboardLayoutPolicyTest {
     fun narrowWindowKeepsSingleColumn() {
         assertEquals(1, TvDashboardLayoutPolicy.metricColumns(widthDp = 650))
     }
+
+    @Test
+    fun compactTvWidthUsesTwoQuickAccessColumns() {
+        assertEquals(2, TvDashboardLayoutPolicy.quickAccessColumns(widthDp = 720))
+    }
+
+    @Test
+    fun standardTvWidthKeepsQuickAccessInTwoColumns() {
+        assertEquals(2, TvDashboardLayoutPolicy.quickAccessColumns(widthDp = 900))
+    }
+
+    @Test
+    fun wideTvWidthUsesFourQuickAccessColumns() {
+        assertEquals(4, TvDashboardLayoutPolicy.quickAccessColumns(widthDp = 1280))
+    }
 }
