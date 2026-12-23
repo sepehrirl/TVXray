@@ -321,8 +321,8 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                     1 -> SensorLab(sensors, fa, pageModifier)
                     2 -> display?.let { DisplayDiagnosticsScreen(it, fa, pageModifier) } ?: LoadingPanel(tr("Reading display specifications…", fa), pageModifier)
                     3 -> battery?.let { BatteryDiagnosticsScreen(it, fa, pageModifier) } ?: LoadingPanel(if (fa) "در حال خواندن وضعیت باتری و دما…" else "Reading battery and thermal status…", pageModifier)
-                    4 -> MoreToolsScreen(fa, pageModifier) { selectedTab = it }
-                    5 -> report?.let { DiagnosticReportScreen(it, reportHistory, historyViewModel, fa, pageModifier) } ?: LoadingPanel(tr("Preparing Xray report…", fa), pageModifier)
+                    4 -> MoreToolsScreen(fa, pageModifier, isTelevision) { selectedTab = it }
+                    5 -> report?.let { DiagnosticReportScreen(it, reportHistory, historyViewModel, fa, pageModifier, isTelevision) } ?: LoadingPanel(tr("Preparing Xray report…", fa), pageModifier)
                     6, 7, 9 -> DeviceDetailsHub(
                         system = system,
                         hardware = hardware,
@@ -744,7 +744,7 @@ private fun FloatingNavigationItem(
 }
 
 @Composable
-private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<SavedDiagnosticReport>, historyViewModel: ReportHistoryViewModel, isPersian: Boolean, modifier: Modifier = Modifier) {
+private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<SavedDiagnosticReport>, historyViewModel: ReportHistoryViewModel, isPersian: Boolean, modifier: Modifier = Modifier, isTelevision: Boolean = false) {
     val fa = isPersian
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -891,8 +891,15 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
         }
         items(history, key = { "history-${it.id}" }) { saved ->
             val selected = saved.id in selectedHistoryIds
+            var isFocused by remember { mutableStateOf(false) }
             Card(
                 modifier = Modifier.fillMaxWidth()
+                    .onFocusChanged { isFocused = it.isFocused }
+                    .border(
+                        width = tvSecondaryActionFocusBorderWidthDp(isTelevision, isFocused).dp,
+                        color = MaterialTheme.colorScheme.primary,
+                        shape = RoundedCornerShape(16.dp)
+                    )
                     .semantics {
                         role = Role.Button
                         stateDescription = tr(
@@ -980,7 +987,7 @@ internal fun moreToolsEntries(isPersian: Boolean): List<MoreToolEntry> = if (isP
 }
 
 @Composable
-private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
+private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, isTelevision: Boolean = false, onSelect: (Int) -> Unit) {
     val tools = moreToolsEntries(isPersian)
     LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
@@ -994,6 +1001,7 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
             }
         }
         items(tools, key = { it.destination }) { tool ->
+            var isFocused by remember { mutableStateOf(false) }
             val icon = when (tool.destination) {
                 5 -> Icons.Default.Description
                 6 -> Icons.Default.Memory
@@ -1001,8 +1009,15 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
             }
             Row(
                 modifier = Modifier.fillMaxWidth()
+                    .onFocusChanged { isFocused = it.isFocused }
+                    .border(
+                        width = tvSecondaryActionFocusBorderWidthDp(isTelevision, isFocused).dp,
+                        color = MaterialTheme.colorScheme.primary,
+                        shape = RoundedCornerShape(19.dp)
+                    )
                     .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(19.dp))
                     .clickable(role = Role.Button) { onSelect(tool.destination) }
+                    .heightIn(min = tvSecondaryActionMinimumHeightDp(isTelevision).dp)
                     .padding(horizontal = 15.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(13.dp)
