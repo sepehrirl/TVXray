@@ -345,7 +345,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                 val pageModifier = Modifier.padding(padding)
                 when (tab) {
                     0 -> if (snapshot == null) LoadingPanel(tr("Scanning device…", fa), pageModifier) else Dashboard(snapshot!!, fa, { aiReturnTab = selectedTab; aiViewModel.refreshStatus(); selectedTab = 10 }, aiStatus, pageModifier, isTelevision)
-                    1 -> SensorLab(sensors, fa, pageModifier)
+                    1 -> SensorLab(sensors, fa, pageModifier, isTelevision)
                     2 -> display?.let { DisplayDiagnosticsScreen(it, fa, pageModifier, isTelevision) } ?: LoadingPanel(tr("Reading display specifications…", fa), pageModifier)
                     3 -> battery?.let { BatteryDiagnosticsScreen(it, fa, pageModifier, isTelevision) } ?: LoadingPanel(if (fa) "در حال خواندن وضعیت باتری و دما…" else "Reading battery and thermal status…", pageModifier)
                     4 -> MoreToolsScreen(fa, pageModifier, isTelevision) { selectedTab = it }
@@ -1266,8 +1266,13 @@ private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, isPersian: Boo
     )
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(
+            start = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 18.dp,
+            top = if (isTelevision) 28.dp else 18.dp,
+            end = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 18.dp,
+            bottom = tvSecondaryPageBottomPaddingDp(isTelevision).dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(if (isTelevision) 18.dp else 12.dp)
     ) {
         item {
             DiagnosticScreenHeader(
@@ -1942,8 +1947,10 @@ private fun DashboardMetricCard(
 }
 
 @Composable
-private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: Modifier = Modifier) {
+private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: Modifier = Modifier, isTelevision: Boolean = false) {
     val fa = isPersian
+    var searchFocused by remember { mutableStateOf(false) }
+    var clearSearchFocused by remember { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var selectedSensor by remember { mutableStateOf<SensorInfo?>(null) }
     val filtered = remember(sensors, query) {
@@ -1972,7 +1979,10 @@ private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: M
                 onValueChange = { query = it },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
+                    .onFocusChanged { searchFocused = it.isFocused }
+                    .border(tvSensorActionFocusBorderWidthDp(isTelevision, searchFocused).dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp))
                     .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
+                    .heightIn(min = tvSensorActionMinimumHeightDp(isTelevision).dp)
                     .padding(horizontal = 16.dp, vertical = 15.dp)
                     .semantics { contentDescription = if (fa) "جست‌وجوی حسگرها یا سازندگان" else "Search sensors or vendors" },
                 textStyle = androidx.compose.ui.text.TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp),
@@ -1996,7 +2006,12 @@ private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: M
                         style = MaterialTheme.typography.bodyLarge
                     )
                     if (query.isNotBlank()) {
-                        TextButton(onClick = { query = "" }) {
+                        TextButton(
+                            onClick = { query = "" },
+                            modifier = Modifier.onFocusChanged { clearSearchFocused = it.isFocused }
+                                .border(tvSensorActionFocusBorderWidthDp(isTelevision, clearSearchFocused).dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp))
+                                .heightIn(min = tvSensorActionMinimumHeightDp(isTelevision).dp)
+                        ) {
                             Text(tr("Clear search", fa))
                         }
                     }
@@ -2004,7 +2019,7 @@ private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: M
             }
         } else {
             items(filtered, key = { it.type.toString() + "-" + it.name + "-" + it.vendor }) { sensor ->
-                SensorInfoCard(sensor, fa) { selectedSensor = sensor }
+                SensorInfoCard(sensor, fa, isTelevision) { selectedSensor = sensor }
             }
         }
         item {
@@ -2016,16 +2031,22 @@ private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: M
         }
     }
     selectedSensor?.let { sensor ->
-        SensorLiveDialog(sensor = sensor, isPersian = fa, onDismiss = { selectedSensor = null })
+        SensorLiveDialog(sensor = sensor, isPersian = fa, isTelevision = isTelevision, onDismiss = { selectedSensor = null })
     }
 }
 
 @Composable
-private fun SensorInfoCard(sensor: SensorInfo, isPersian: Boolean, onClick: () -> Unit) {
+private fun SensorInfoCard(sensor: SensorInfo, isPersian: Boolean, isTelevision: Boolean, onClick: () -> Unit) {
     val fa = isPersian
+    var isFocused by remember { mutableStateOf(false) }
+    val cardShape = RoundedCornerShape(22.dp)
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
-        shape = RoundedCornerShape(22.dp),
+        modifier = Modifier.fillMaxWidth()
+            .onFocusChanged { isFocused = it.isFocused }
+            .border(tvSensorCardFocusBorderWidthDp(isTelevision, isFocused).dp, MaterialTheme.colorScheme.primary, cardShape)
+            .heightIn(min = tvSensorCardMinimumHeightDp(isTelevision).dp)
+            .clickable(role = Role.Button, onClick = onClick),
+        shape = cardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -2052,8 +2073,9 @@ private fun SensorInfoCard(sensor: SensorInfo, isPersian: Boolean, onClick: () -
 }
 
 @Composable
-private fun SensorLiveDialog(sensor: SensorInfo, isPersian: Boolean, onDismiss: () -> Unit) {
+private fun SensorLiveDialog(sensor: SensorInfo, isPersian: Boolean, isTelevision: Boolean, onDismiss: () -> Unit) {
     val fa = isPersian
+    var closeFocused by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val sensorManager = remember(context) {
         context.getSystemService(android.content.Context.SENSOR_SERVICE) as SensorManager
@@ -2125,7 +2147,12 @@ private fun SensorLiveDialog(sensor: SensorInfo, isPersian: Boolean, onDismiss: 
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.onFocusChanged { closeFocused = it.isFocused }
+                    .border(tvSensorActionFocusBorderWidthDp(isTelevision, closeFocused).dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp))
+                    .heightIn(min = tvSensorActionMinimumHeightDp(isTelevision).dp)
+            ) {
                 Text(tr("Close", fa), color = MaterialTheme.colorScheme.primary)
             }
         }
