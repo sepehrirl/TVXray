@@ -19,6 +19,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,6 +50,9 @@ internal fun tvNavigationDestinationForTab(tab: Int): Int = when (tab) {
     else -> 0
 }
 
+internal fun tvNavigationFocusTargetForTab(tab: Int): Int =
+    tvNavigationDestinationForTab(tab)
+
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun TvNavigationRail(
@@ -62,6 +66,19 @@ internal fun TvNavigationRail(
     // Restore the last focused rail item when focus returns from page content.
     // Home is used only as the initial fallback before any rail item has been focused.
     val homeFocusRequester = remember { FocusRequester() }
+    val aiFocusRequester = remember { FocusRequester() }
+    val healthFocusRequester = remember { FocusRequester() }
+    val toolsFocusRequester = remember { FocusRequester() }
+    val selectedFocusRequester = when (tvNavigationFocusTargetForTab(selectedTab)) {
+        10 -> aiFocusRequester
+        11 -> healthFocusRequester
+        4 -> toolsFocusRequester
+        else -> homeFocusRequester
+    }
+
+    LaunchedEffect(selectedTab, toolsExpanded) {
+        if (!toolsExpanded) selectedFocusRequester.requestFocus()
+    }
 
     Surface(
         modifier = modifier.width(156.dp),
@@ -97,19 +114,22 @@ internal fun TvNavigationRail(
                 icon = Icons.Default.AutoAwesome,
                 label = if (isPersian) "هوش مصنوعی" else "AI assistant",
                 selected = tvNavigationDestinationForTab(selectedTab) == 10,
-                onClick = { onNavigate(10) }
+                onClick = { onNavigate(10) },
+                focusRequester = aiFocusRequester
             )
             TvNavigationItem(
                 icon = Icons.Default.Favorite,
                 label = if (isPersian) "سلامت" else "Device health",
                 selected = tvNavigationDestinationForTab(selectedTab) == 11,
-                onClick = { onNavigate(11) }
+                onClick = { onNavigate(11) },
+                focusRequester = healthFocusRequester
             )
             TvNavigationItem(
                 icon = Icons.Default.MoreHoriz,
                 label = if (isPersian) "ابزارها" else "Tools",
                 selected = tvNavigationDestinationForTab(selectedTab) == 4 || toolsExpanded,
-                onClick = onToggleTools
+                onClick = onToggleTools,
+                focusRequester = toolsFocusRequester
             )
             Spacer(Modifier.height(4.dp))
             Text(
