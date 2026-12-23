@@ -17,6 +17,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+internal fun diagnosticReportPdfFileName(generatedAtEpochMs: Long): String =
+    "tvxray-report-$generatedAtEpochMs.pdf"
+
 class DiagnosticReportPdfExporter(private val context: Context) {
     fun export(report: DiagnosticReport): Uri {
         val document = PdfDocument()
@@ -42,7 +45,7 @@ class DiagnosticReportPdfExporter(private val context: Context) {
             )
             canvas = page!!.canvas
             y = margin
-            drawBlock("PhoneXray Diagnostic Report", 0f, 21f, true, 8f)
+            drawBlock("TVXray Diagnostic Report", 0f, 21f, true, 8f)
             drawBlock(report.deviceLabel, 0f, 12f, false, 3f)
             drawBlock("Generated: " + dateFormat.format(Date(report.generatedAtEpochMs)), 0f, 10f, false, 3f)
             drawBlock(
@@ -115,7 +118,7 @@ class DiagnosticReportPdfExporter(private val context: Context) {
             }
             finishPage()
             val directory = File(context.cacheDir, "reports").apply { mkdirs() }
-            val output = File(directory, "phonexray-report-${report.generatedAtEpochMs}.pdf")
+            val output = File(directory, diagnosticReportPdfFileName(report.generatedAtEpochMs))
             FileOutputStream(output).use { document.writeTo(it) }
             return FileProvider.getUriForFile(
                 context,
