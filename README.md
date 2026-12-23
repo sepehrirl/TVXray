@@ -4,7 +4,7 @@
 
 TVXray is the Android TV / Google TV sibling in the Xray product family. This repository began as an exact PhoneXray experimental snapshot and is being adapted for television hardware, large-screen viewing, and remote-first navigation. The Android TV build is the first platform target; Samsung Tizen and LG webOS require separate platform implementations.
 
-## Project status
+## Platform scope\n\n- Android TV / Google TV is the first native target.\n- Samsung Tizen and LG webOS require separate app implementations and are not supported by this Android APK.\n- Current diagnostics report information exposed by the Android TV device itself. They do not automatically reveal the specifications or health of an external TV panel connected over HDMI.\n\n## Project status
 
 Active MVP development. The app currently includes a native device overview, a searchable sensor inventory with opt-in live sampling, display diagnostics, battery and thermal diagnostics, a unified Xray report with local PDF sharing, System Intelligence for Android build and platform properties, Hardware Explorer for SoC and board identifiers plus Android-declared hardware capabilities, a persistent settings screen, language and layout-direction preferences, selectable theme mode, opt-in smart status and device-alert notifications, compact, medium, and large home-screen widgets with one-tap pinning from Settings, privacy controls, source-aware readings, and CI packaging. Room-backed local report history, PDF export, settings, and device diagnostics are implemented. Persian and English coverage is implemented across the primary screens; final physical-device localization, accessibility, and store validation remain in progress. The signed release pipeline is configured. The AI device-summary sharing control is available in Settings and is protected by explicit consent.
 
@@ -35,9 +35,9 @@ gradle testDebugUnitTest
 gradle assembleDebug
 ```
 
-The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. CI uploads it as the `PhoneXray-debug-apk` artifact.
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. CI uploads it as the `TVXray-debug-apk` artifact.
 
-The debug APK is for testing only; a separately signed release build is required before store submission.
+The debug APK is for testing only; a separately signed release build is required before store submission. Android TV remote navigation and large-screen layout must also be verified on physical TV hardware before release.
 
 ## Current MVP coverage
 
