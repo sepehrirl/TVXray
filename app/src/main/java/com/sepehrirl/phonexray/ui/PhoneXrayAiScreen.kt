@@ -468,13 +468,21 @@ fun PhoneXrayAiScreen(
                 animationSpec = spring(dampingRatio = 0.62f, stiffness = 420f),
                 label = "jump-to-latest-scale"
             )
+            var jumpActionFocused by remember { mutableStateOf(false) }
             FilledIconButton(
                 onClick = {
                     val lastIndex = (listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)
                     scope.launch { listState.animateScrollToItem(lastIndex) }
                 },
                 enabled = showJumpToLatest && messages.isNotEmpty(),
-                modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp).size(44.dp)
+                modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp)
+                    .onFocusChanged { jumpActionFocused = it.isFocused }
+                    .then(
+                        if (tvAiJumpActionFocusBorderWidthDp(isTelevision, jumpActionFocused) > 0) {
+                            Modifier.border(tvAiJumpActionFocusBorderWidthDp(isTelevision, jumpActionFocused).dp, MaterialTheme.colorScheme.primary, CircleShape)
+                        } else Modifier
+                    )
+                    .size(tvAiJumpActionMinimumSizeDp(isTelevision).dp)
                     .graphicsLayer { alpha = jumpScale; scaleX = jumpScale; scaleY = jumpScale }
             ) {
                 Icon(Icons.Default.ExpandMore, contentDescription = if (fa) "رفتن به آخر گفتگو" else "Jump to latest")
@@ -550,12 +558,21 @@ fun PhoneXrayAiScreen(
                             animationSpec = spring(dampingRatio = 0.62f, stiffness = 420f),
                             label = "send-button-scale"
                         )
+                        var sendActionFocused by remember { mutableStateOf(false) }
                         FilledIconButton(
                             onClick = {
                                 requestDraftSend()
                             },
                             enabled = draft.isNotBlank() && status != AiServiceStatus.SENDING,
-                            modifier = Modifier.size(50.dp).graphicsLayer { scaleX = sendScale; scaleY = sendScale },
+                            modifier = Modifier
+                                .onFocusChanged { sendActionFocused = it.isFocused }
+                                .then(
+                                    if (tvAiSendActionFocusBorderWidthDp(isTelevision, sendActionFocused) > 0) {
+                                        Modifier.border(tvAiSendActionFocusBorderWidthDp(isTelevision, sendActionFocused).dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(18.dp))
+                                    } else Modifier
+                                )
+                                .size(tvAiSendActionMinimumSizeDp(isTelevision).dp)
+                                .graphicsLayer { scaleX = sendScale; scaleY = sendScale },
                             shape = RoundedCornerShape(18.dp)
                         ) {
                             AnimatedContent(targetState = status == AiServiceStatus.SENDING, label = "send-state") { sending ->
