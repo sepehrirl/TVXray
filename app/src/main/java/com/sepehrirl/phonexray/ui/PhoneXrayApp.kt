@@ -1841,6 +1841,7 @@ private fun TvDashboard(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val columns = TvDashboardLayoutPolicy.metricColumns(maxWidth.value.toInt())
+        val quickAccessColumns = TvDashboardLayoutPolicy.quickAccessColumns(maxWidth.value.toInt())
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
@@ -2001,25 +2002,35 @@ private fun TvDashboard(
                             fontSize = 14.sp
                         )
                     }
-                    Row(
+                    Column(
                         modifier = Modifier.fillMaxWidth().focusGroup(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        tvDashboardQuickActionTabs().forEach { destination ->
-                            val action = when (destination) {
-                                1 -> Triple(Icons.Default.Memory, if (fa) "حسگرها" else "Sensors", 1)
-                                2 -> Triple(Icons.Default.Tv, if (fa) "نمایشگر" else "Display", 2)
-                                3 -> Triple(Icons.Default.BatteryChargingFull, if (fa) "باتری و دما" else "Battery & thermal", 3)
-                                else -> Triple(Icons.Default.Description, if (fa) "گزارش‌ها" else "Reports", 5)
+                        tvDashboardQuickActionTabs().chunked(quickAccessColumns).forEach { destinations ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                destinations.forEach { destination ->
+                                    val action = when (destination) {
+                                        1 -> Triple(Icons.Default.Memory, if (fa) "حسگرها" else "Sensors", 1)
+                                        2 -> Triple(Icons.Default.Tv, if (fa) "نمایشگر" else "Display", 2)
+                                        3 -> Triple(Icons.Default.BatteryChargingFull, if (fa) "باتری و دما" else "Battery & thermal", 3)
+                                        else -> Triple(Icons.Default.Description, if (fa) "گزارش‌ها" else "Reports", 5)
+                                    }
+                                    NavigationMenuItem(
+                                        icon = action.first,
+                                        label = action.second,
+                                        onNavigate = { onOpenTool(action.third) },
+                                        isTelevision = true,
+                                        constrainVerticalFocus = false,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                                repeat(quickAccessColumns - destinations.size) {
+                                    Spacer(Modifier.weight(1f))
+                                }
                             }
-                            NavigationMenuItem(
-                                icon = action.first,
-                                label = action.second,
-                                onNavigate = { onOpenTool(action.third) },
-                                isTelevision = true,
-                                constrainVerticalFocus = false,
-                                modifier = Modifier.weight(1f)
-                            )
                         }
                     }
                 }
