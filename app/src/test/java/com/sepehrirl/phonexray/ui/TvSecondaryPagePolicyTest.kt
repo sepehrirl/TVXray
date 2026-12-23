@@ -25,4 +25,12 @@ class TvSecondaryPagePolicyTest {
         assertEquals(56, tvNavigationMenuItemMinimumHeightDp(false))
         assertEquals(72, tvNavigationMenuItemMinimumHeightDp(true))
     }
+    @Test
+    fun reportActionFocusIsVisibleAndTargetsAreRemoteSizedOnlyOnTv() {
+        assertEquals(0, tvReportActionFocusBorderWidthDp(false, true))
+        assertEquals(0, tvReportActionFocusBorderWidthDp(true, false))
+        assertEquals(3, tvReportActionFocusBorderWidthDp(true, true))
+        assertEquals(48, tvReportActionMinimumHeightDp(false))
+        assertEquals(72, tvReportActionMinimumHeightDp(true))
+    }
 }
