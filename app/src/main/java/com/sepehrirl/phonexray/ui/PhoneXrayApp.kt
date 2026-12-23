@@ -634,11 +634,6 @@ private fun ExpandedToolsMenu(
  ) {
     val layoutDirection = LocalLayoutDirection.current
     val firstToolFocusRequester = remember { FocusRequester() }
-    LaunchedEffect(visible, isTelevision) {
-        if (tvToolsMenuShouldRequestInitialFocus(isTelevision, visible)) {
-            firstToolFocusRequester.requestFocus()
-        }
-    }
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
@@ -652,6 +647,17 @@ private fun ExpandedToolsMenu(
             scaleOut(animationSpec = tween(120), targetScale = 0.94f) +
             slideOutVertically(tween(120)) { it / 7 }
     ) {
+        LaunchedEffect(isTelevision, visible) {
+            if (tvToolsMenuShouldRequestInitialFocus(
+                    isTelevision = isTelevision,
+                    visible = visible,
+                    contentComposed = true
+                )
+            ) {
+                androidx.compose.runtime.withFrameNanos { }
+                firstToolFocusRequester.requestFocus()
+            }
+        }
         val shape = RoundedCornerShape(25.dp)
         Column(
             modifier = Modifier
