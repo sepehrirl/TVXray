@@ -1,5 +1,9 @@
 package com.sepehrirl.phonexray
 
+import android.app.UiModeManager
+import android.content.Context
+import android.content.res.Configuration
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -27,6 +31,15 @@ class MainActivity : ComponentActivity() {
             val preferencesViewModel: AppPreferencesViewModel = viewModel()
             val preferences by preferencesViewModel.preferences.collectAsStateWithLifecycle()
             val context = LocalContext.current
+            val uiModeManager = remember(context) {
+                context.getSystemService(Context.UI_MODE_SERVICE) as UiModeManager
+            }
+            val isTelevision = remember(context, uiModeManager) {
+                TvPlatformPolicy.shouldUseTvUi(
+                    hasLeanbackFeature = context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK),
+                    isTelevisionUiMode = uiModeManager.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
+                )
+            }
             val notificationManager = remember(context) { PhoneXrayNotificationManager(context) }
             PhoneXrayTheme(themeMode = preferences.themeMode) {
                 val diagnosticsViewModel: DiagnosticsViewModel = viewModel()
@@ -43,7 +56,7 @@ class MainActivity : ComponentActivity() {
                 val reportHistoryViewModel: ReportHistoryViewModel = viewModel()
                 val aiViewModel: PhoneXrayAiViewModel = viewModel()
                 val healthViewModel: DeviceHealthViewModel = viewModel()
-                PhoneXrayApp(diagnosticsViewModel, preferencesViewModel, preferences, reportHistoryViewModel, aiViewModel, healthViewModel)
+                PhoneXrayApp(diagnosticsViewModel, preferencesViewModel, preferences, reportHistoryViewModel, aiViewModel, healthViewModel, isTelevision)
             }
         }
     }

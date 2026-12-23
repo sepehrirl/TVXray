@@ -13,6 +13,7 @@ import com.sepehrirl.phonexray.ai.PhoneXrayAiViewModel
 import com.sepehrirl.phonexray.ai.buildAiDeviceContext
 import com.sepehrirl.phonexray.ui.DeviceHealthViewModel
 import com.sepehrirl.phonexray.ui.DeviceHealthScreen
+import com.sepehrirl.phonexray.ui.TvNavigationRail
 import com.sepehrirl.phonexray.notifications.PhoneXrayNotificationManager
 import com.sepehrirl.phonexray.notifications.NotificationPermissionPolicy
 import android.appwidget.AppWidgetManager
@@ -44,6 +45,13 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -55,6 +63,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -108,6 +117,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.Lifecycle
@@ -117,6 +128,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -171,15 +183,33 @@ import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PhoneXrayApp(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences, historyViewModel: ReportHistoryViewModel, aiViewModel: PhoneXrayAiViewModel, healthViewModel: DeviceHealthViewModel) {
-    CompositionLocalProvider(LocalLayoutDirection provides if (preferences.usesRtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-        PhoneXrayContent(viewModel, preferencesViewModel, preferences, historyViewModel, aiViewModel, healthViewModel)
+fun PhoneXrayApp(
+    viewModel: DiagnosticsViewModel,
+    preferencesViewModel: AppPreferencesViewModel,
+    preferences: AppPreferences,
+    historyViewModel: ReportHistoryViewModel,
+    aiViewModel: PhoneXrayAiViewModel,
+    healthViewModel: DeviceHealthViewModel,
+    isTelevision: Boolean = false
+) {
+    val currentDensity = LocalDensity.current
+    val tvAwareDensity = remember(currentDensity, isTelevision) {
+        Density(
+            density = currentDensity.density,
+            fontScale = currentDensity.fontScale * if (isTelevision) 1.12f else 1f
+        )
+    }
+    CompositionLocalProvider(
+        LocalLayoutDirection provides if (preferences.usesRtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+        LocalDensity provides tvAwareDensity
+    ) {
+        PhoneXrayContent(viewModel, preferencesViewModel, preferences, historyViewModel, aiViewModel, healthViewModel, isTelevision)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalHazeMaterialsApi::class)
 @Composable
-private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences, historyViewModel: ReportHistoryViewModel, aiViewModel: PhoneXrayAiViewModel, healthViewModel: DeviceHealthViewModel) {
+private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences, historyViewModel: ReportHistoryViewModel, aiViewModel: PhoneXrayAiViewModel, healthViewModel: DeviceHealthViewModel, isTelevision: Boolean) {
     val snapshot by viewModel.snapshot.collectAsStateWithLifecycle()
     val sensors by viewModel.sensors.collectAsStateWithLifecycle()
     val display by viewModel.display.collectAsStateWithLifecycle()
@@ -221,13 +251,37 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
     var selectedTab by rememberSaveable { mutableStateOf(0) }
     var aiReturnTab by rememberSaveable { mutableStateOf(0) }
     var isToolsMenuExpanded by rememberSaveable { mutableStateOf(false) }
+    val toolsRailFocusRequester = remember { FocusRequester() }
     var healthAnalysisRequested by rememberSaveable { mutableStateOf(false) }
     val hazeState = remember { HazeState() }
     val fa = preferences.language == AppLanguage.PERSIAN
     val layoutDirection = LocalLayoutDirection.current
     val backTarget = floatingNavigationBackTarget(selectedTab)
-    BackHandler(enabled = isToolsMenuExpanded || selectedTab != 0) {
-        if (isToolsMenuExpanded) {
+    // Dialogs own their Back dismissal; this handler resolves the TV navigation shell.
+    val resolvedTvBackAction = tvBackAction(
+        isTelevision = isTelevision,
+        overlayVisible = false,
+        toolsExpanded = isToolsMenuExpanded,
+        selectedTab = selectedTab
+    )
+    BackHandler(
+        enabled = if (isTelevision) {
+            resolvedTvBackAction != TvBackAction.NO_OP
+        } else {
+            isToolsMenuExpanded || selectedTab != 0
+        }
+    ) {
+        if (isTelevision) {
+            when (resolvedTvBackAction) {
+                TvBackAction.DISMISS_OVERLAY,
+                TvBackAction.NO_OP -> Unit
+                TvBackAction.COLLAPSE_TOOLS -> isToolsMenuExpanded = false
+                TvBackAction.NAVIGATE_HOME -> {
+                    healthAnalysisRequested = false
+                    selectedTab = if (selectedTab == 10) aiReturnTarget(aiReturnTab) else backTarget
+                }
+            }
+        } else if (isToolsMenuExpanded) {
             isToolsMenuExpanded = false
         } else {
             healthAnalysisRequested = false
@@ -252,7 +306,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                             Icon(Icons.Default.Memory, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                            Text("PhoneXray", fontWeight = FontWeight.ExtraBold, fontSize = 19.sp, letterSpacing = (-0.4).sp)
+                            Text("TVXray", fontWeight = FontWeight.ExtraBold, fontSize = 19.sp, letterSpacing = (-0.4).sp)
                             Text(if (fa) "آزمایشگاه هوشمند سخت‌افزار" else "HARDWARE INTELLIGENCE", fontSize = 9.sp, letterSpacing = 1.15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
                         }
                     }
@@ -270,7 +324,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
     ) { padding ->
         Box(Modifier.fillMaxSize()) {
             AnimatedContent(
-                modifier = Modifier.fillMaxSize().hazeSource(hazeState),
+                modifier = Modifier.fillMaxSize().padding(start = if (isTelevision) 176.dp else 0.dp).hazeSource(hazeState),
                 targetState = selectedTab,
                 transitionSpec = {
                     val isForward = targetState > initialState
@@ -290,16 +344,16 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                                 )
                             ) { -direction * it / 16 })
                 },
-                label = "PhoneXray page transition"
+                label = "TVXray page transition"
             ) { tab ->
                 val pageModifier = Modifier.padding(padding)
                 when (tab) {
-                    0 -> if (snapshot == null) LoadingPanel(tr("Scanning device…", fa), pageModifier) else Dashboard(snapshot!!, fa, { aiReturnTab = selectedTab; aiViewModel.refreshStatus(); selectedTab = 10 }, aiStatus, pageModifier)
-                    1 -> SensorLab(sensors, fa, pageModifier)
-                    2 -> display?.let { DisplayDiagnosticsScreen(it, fa, pageModifier) } ?: LoadingPanel(tr("Reading display specifications…", fa), pageModifier)
-                    3 -> battery?.let { BatteryDiagnosticsScreen(it, fa, pageModifier) } ?: LoadingPanel(if (fa) "در حال خواندن وضعیت باتری و دما…" else "Reading battery and thermal status…", pageModifier)
-                    4 -> MoreToolsScreen(fa, pageModifier) { selectedTab = it }
-                    5 -> report?.let { DiagnosticReportScreen(it, reportHistory, historyViewModel, fa, pageModifier) } ?: LoadingPanel(tr("Preparing Xray report…", fa), pageModifier)
+                    0 -> if (snapshot == null) LoadingPanel(tr("Scanning device…", fa), pageModifier) else Dashboard(snapshot!!, fa, { aiReturnTab = selectedTab; aiViewModel.refreshStatus(); selectedTab = 10 }, aiStatus, pageModifier, isTelevision)
+                    1 -> SensorLab(sensors, fa, pageModifier, isTelevision)
+                    2 -> display?.let { DisplayDiagnosticsScreen(it, fa, pageModifier, isTelevision) } ?: LoadingPanel(tr("Reading display specifications…", fa), pageModifier)
+                    3 -> battery?.let { BatteryDiagnosticsScreen(it, fa, pageModifier, isTelevision) } ?: LoadingPanel(if (fa) "در حال خواندن وضعیت باتری و دما…" else "Reading battery and thermal status…", pageModifier)
+                    4 -> MoreToolsScreen(fa, pageModifier, isTelevision) { selectedTab = it }
+                    5 -> report?.let { DiagnosticReportScreen(it, reportHistory, historyViewModel, fa, pageModifier, isTelevision) } ?: LoadingPanel(tr("Preparing Xray report…", fa), pageModifier)
                     6, 7, 9 -> DeviceDetailsHub(
                         system = system,
                         hardware = hardware,
@@ -307,18 +361,21 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                         benchmark = storageBenchmark,
                         isPersian = fa,
                         onRunBenchmark = viewModel::runStorageBenchmark,
-                        modifier = pageModifier
+                        modifier = pageModifier,
+                        isTelevision = isTelevision
                     )
                     11 -> DeviceHealthScreen(
                         viewModel = healthViewModel,
                         isPersian = fa,
                         onAnalyzeWithAi = { aiReturnTab = 11; healthAnalysisRequested = true; aiViewModel.refreshStatus(); selectedTab = 10 },
-                        modifier = pageModifier
+                        modifier = pageModifier,
+                        isTelevision = isTelevision
                     )
                     10 -> PhoneXrayAiScreen(
                         aiViewModel,
                         fa,
-                        remember(report, advanced, sensors, storageBenchmark) {
+                        isTelevision = isTelevision,
+                        diagnosticsContext = remember(report, advanced, sensors, storageBenchmark) {
                             buildAiDeviceContext(report, advanced, sensors, storageBenchmark).orEmpty()
                         },
                         onBack = { healthAnalysisRequested = false; selectedTab = aiReturnTarget(aiReturnTab) },
@@ -332,7 +389,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                         }.orEmpty(),
                         onHealthAnalysisHandled = { healthAnalysisRequested = false }
                     )
-                    else -> SettingsScreen(preferences, preferencesViewModel, aiViewModel, pageModifier)
+                    else -> SettingsScreen(preferences, preferencesViewModel, aiViewModel, isTelevision, pageModifier)
                 }
             }
 
@@ -351,31 +408,54 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                     )
                 }
 
-                FloatingGlassNavigationBar(
-                    hazeState = hazeState,
-                    selectedTab = selectedTab,
-                    isPersian = fa,
-                    onNavigate = { destination ->
-                        isToolsMenuExpanded = false
-                        if (destination == 10) {
-                            aiReturnTab = selectedTab
-                            aiViewModel.refreshStatus()
-                        }
-                        if (destination != selectedTab) selectedTab = destination
-                    },
-                    onToggleTools = { isToolsMenuExpanded = !isToolsMenuExpanded },
-                    toolsExpanded = isToolsMenuExpanded,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .widthIn(max = 480.dp)
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 10.dp)
-                )
+                if (isTelevision) {
+                    TvNavigationRail(
+                        selectedTab = selectedTab,
+                        isPersian = fa,
+                        onNavigate = { destination ->
+                            isToolsMenuExpanded = false
+                            if (destination == 10) {
+                                aiReturnTab = selectedTab
+                                aiViewModel.refreshStatus()
+                            }
+                            if (destination != selectedTab) selectedTab = destination
+                        },
+                        onToggleTools = { isToolsMenuExpanded = !isToolsMenuExpanded },
+                        toolsExpanded = isToolsMenuExpanded,
+                        toolsMenuFocusRequester = toolsRailFocusRequester,
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .padding(start = 12.dp, top = 18.dp, bottom = 18.dp)
+                    )
+                } else {
+                    FloatingGlassNavigationBar(
+                        hazeState = hazeState,
+                        selectedTab = selectedTab,
+                        isPersian = fa,
+                        onNavigate = { destination ->
+                            isToolsMenuExpanded = false
+                            if (destination == 10) {
+                                aiReturnTab = selectedTab
+                                aiViewModel.refreshStatus()
+                            }
+                            if (destination != selectedTab) selectedTab = destination
+                        },
+                        onToggleTools = { isToolsMenuExpanded = !isToolsMenuExpanded },
+                        toolsExpanded = isToolsMenuExpanded,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .widthIn(max = 480.dp)
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                    )
+                }
                 ExpandedToolsMenu(
                     hazeState = hazeState,
                     isPersian = fa,
+                    isTelevision = isTelevision,
                     visible = isToolsMenuExpanded,
+                    toolsRailFocusRequester = toolsRailFocusRequester,
                     onNavigate = { destination ->
                         isToolsMenuExpanded = false
                         if (destination == 10) {
@@ -384,9 +464,11 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                         }
                         if (destination != selectedTab) selectedTab = destination
                     },
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 22.dp, bottom = 86.dp)
+                    modifier = if (isTelevision) {
+                        Modifier.align(Alignment.CenterStart).padding(start = 180.dp)
+                    } else {
+                        Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 86.dp)
+                    }
                 )
             }
         }
@@ -511,7 +593,7 @@ private fun FloatingGlassNavigationBar(
                     )
                 }
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().focusGroup(),
                     horizontalArrangement = Arrangement.spacedBy(0.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -549,16 +631,22 @@ private fun FloatingGlassNavigationBar(
     }
 }
 
-@OptIn(ExperimentalHazeMaterialsApi::class)
+@OptIn(ExperimentalHazeMaterialsApi::class, ExperimentalComposeUiApi::class)
 @Composable
 private fun ExpandedToolsMenu(
     hazeState: HazeState,
     isPersian: Boolean,
+    isTelevision: Boolean,
     visible: Boolean,
+    toolsRailFocusRequester: FocusRequester,
     onNavigate: (Int) -> Unit,
     modifier: Modifier = Modifier
-) {
+ ) {
     val layoutDirection = LocalLayoutDirection.current
+    val firstToolFocusRequester = remember { FocusRequester() }
+    val toolFocusRequesters = remember {
+        listOf(firstToolFocusRequester, FocusRequester(), FocusRequester(), FocusRequester())
+    }
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
@@ -572,6 +660,17 @@ private fun ExpandedToolsMenu(
             scaleOut(animationSpec = tween(120), targetScale = 0.94f) +
             slideOutVertically(tween(120)) { it / 7 }
     ) {
+        LaunchedEffect(isTelevision, visible) {
+            if (tvToolsMenuShouldRequestInitialFocus(
+                    isTelevision = isTelevision,
+                    visible = visible,
+                    contentComposed = true
+                )
+            ) {
+                androidx.compose.runtime.withFrameNanos { }
+                firstToolFocusRequester.requestFocus()
+            }
+        }
         val shape = RoundedCornerShape(25.dp)
         Column(
             modifier = Modifier
@@ -586,7 +685,17 @@ private fun ExpandedToolsMenu(
                 )
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.64f), shape)
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), shape)
-                .padding(10.dp),
+                .padding(10.dp)
+                .focusProperties {
+                    exit = { direction ->
+                        if (isTelevision && tvToolsMenuShouldReturnToRailOnExit(direction, layoutDirection)) {
+                            toolsRailFocusRequester
+                        } else {
+                            FocusRequester.Cancel
+                        }
+                    }
+                }
+                .focusGroup(),
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Text(
@@ -596,25 +705,86 @@ private fun ExpandedToolsMenu(
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold
             )
-            NavigationMenuItem(Icons.Default.Memory, if (isPersian) "آزمایشگاه حسگرها" else "Sensor lab", onNavigate = { onNavigate(1) })
-            NavigationMenuItem(Icons.Default.Tv, if (isPersian) "مشخصات نمایشگر" else "Display", onNavigate = { onNavigate(2) })
-            NavigationMenuItem(Icons.Default.BatteryChargingFull, if (isPersian) "باتری و دما" else "Battery & thermal", onNavigate = { onNavigate(3) })
-            NavigationMenuItem(Icons.Default.MoreHoriz, if (isPersian) "ابزارهای بیشتر" else "More tools", onNavigate = { onNavigate(4) })
+            NavigationMenuItem(
+                Icons.Default.Memory,
+                if (isPersian) "آزمایشگاه حسگرها" else "Sensor lab",
+                onNavigate = { onNavigate(1) },
+                focusRequester = toolFocusRequesters[0],
+                upFocusRequester = tvToolsMenuNextFocusIndex(0, androidx.compose.ui.focus.FocusDirection.Up, toolFocusRequesters.size)
+                    ?.let(toolFocusRequesters::get),
+                downFocusRequester = tvToolsMenuNextFocusIndex(0, androidx.compose.ui.focus.FocusDirection.Down, toolFocusRequesters.size)
+                    ?.let(toolFocusRequesters::get),
+                isTelevision = isTelevision
+            )
+            NavigationMenuItem(
+                Icons.Default.Tv,
+                if (isPersian) "مشخصات نمایشگر" else "Display",
+                onNavigate = { onNavigate(2) },
+                focusRequester = toolFocusRequesters[1],
+                upFocusRequester = tvToolsMenuNextFocusIndex(1, androidx.compose.ui.focus.FocusDirection.Up, toolFocusRequesters.size)
+                    ?.let(toolFocusRequesters::get),
+                downFocusRequester = tvToolsMenuNextFocusIndex(1, androidx.compose.ui.focus.FocusDirection.Down, toolFocusRequesters.size)
+                    ?.let(toolFocusRequesters::get),
+                isTelevision = isTelevision
+            )
+            NavigationMenuItem(
+                Icons.Default.BatteryChargingFull,
+                if (isPersian) "باتری و دما" else "Battery & thermal",
+                onNavigate = { onNavigate(3) },
+                focusRequester = toolFocusRequesters[2],
+                upFocusRequester = tvToolsMenuNextFocusIndex(2, androidx.compose.ui.focus.FocusDirection.Up, toolFocusRequesters.size)
+                    ?.let(toolFocusRequesters::get),
+                downFocusRequester = tvToolsMenuNextFocusIndex(2, androidx.compose.ui.focus.FocusDirection.Down, toolFocusRequesters.size)
+                    ?.let(toolFocusRequesters::get),
+                isTelevision = isTelevision
+            )
+            NavigationMenuItem(
+                Icons.Default.MoreHoriz,
+                if (isPersian) "ابزارهای بیشتر" else "More tools",
+                onNavigate = { onNavigate(4) },
+                focusRequester = toolFocusRequesters[3],
+                upFocusRequester = tvToolsMenuNextFocusIndex(3, androidx.compose.ui.focus.FocusDirection.Up, toolFocusRequesters.size)
+                    ?.let(toolFocusRequesters::get),
+                downFocusRequester = tvToolsMenuNextFocusIndex(3, androidx.compose.ui.focus.FocusDirection.Down, toolFocusRequesters.size)
+                    ?.let(toolFocusRequesters::get),
+                isTelevision = isTelevision
+            )
         }
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun NavigationMenuItem(
     icon: ImageVector,
     label: String,
-    onNavigate: () -> Unit
+    onNavigate: () -> Unit,
+    focusRequester: FocusRequester? = null,
+    upFocusRequester: FocusRequester? = null,
+    downFocusRequester: FocusRequester? = null,
+    isTelevision: Boolean = false
 ) {
+    var isFocused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(15.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(15.dp))
+            .onFocusChanged { isFocused = it.isFocused }
+            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+            .focusProperties {
+                if (isTelevision) {
+                    up = upFocusRequester ?: FocusRequester.Cancel
+                    down = downFocusRequester ?: FocusRequester.Cancel
+                }
+            }
+            .clip(shape)
             .clickable(onClick = onNavigate)
+            .border(
+                width = tvNavigationMenuItemFocusBorderWidthDp(isTelevision, isFocused).dp,
+                color = MaterialTheme.colorScheme.primary,
+                shape = shape
+            )
+            .heightIn(min = tvNavigationMenuItemMinimumHeightDp(isTelevision).dp)
             .padding(horizontal = 10.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -632,6 +802,7 @@ private fun FloatingNavigationItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var isFocused by remember { mutableStateOf(false) }
     val contentColor by animateColorAsState(
         targetValue = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
         animationSpec = spring(
@@ -651,8 +822,21 @@ private fun FloatingNavigationItem(
 
     Column(
         modifier = modifier
+            .onFocusChanged { isFocused = it.isFocused }
             .clip(RoundedCornerShape(22.dp))
             .clickable(onClick = onClick)
+            .then(
+                if (isFocused) Modifier.border(
+                    width = 2.dp,
+                    color = MaterialTheme.colorScheme.primary,
+                    shape = RoundedCornerShape(22.dp)
+                ) else Modifier
+            )
+            .graphicsLayer {
+                val focusScale = if (isFocused) 1.04f else 1f
+                scaleX = focusScale
+                scaleY = focusScale
+            }
             .semantics {
                 contentDescription = label
                 role = Role.Tab
@@ -685,41 +869,45 @@ private fun FloatingNavigationItem(
 }
 
 @Composable
-private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<SavedDiagnosticReport>, historyViewModel: ReportHistoryViewModel, isPersian: Boolean, modifier: Modifier = Modifier) {
+private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<SavedDiagnosticReport>, historyViewModel: ReportHistoryViewModel, isPersian: Boolean, modifier: Modifier = Modifier, isTelevision: Boolean = false) {
     val fa = isPersian
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var exportMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var saveMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var isSavingReport by rememberSaveable { mutableStateOf(false) }
+    var isSaveActionFocused by remember { mutableStateOf(false) }
+    var isExportActionFocused by remember { mutableStateOf(false) }
+    var isCompareActionFocused by remember { mutableStateOf(false) }
     val selectedHistoryIds = remember { mutableStateListOf<Long>() }
     var comparison by remember { mutableStateOf<List<DiagnosticValueChange>?>(null) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(start = tvReportHorizontalPaddingDp(isTelevision, LocalConfiguration.current.screenWidthDp).dp, top = tvReportTopPaddingDp(isTelevision).dp, end = tvReportHorizontalPaddingDp(isTelevision, LocalConfiguration.current.screenWidthDp).dp, bottom = tvSecondaryPageBottomPaddingDp(isTelevision).dp),
+        verticalArrangement = Arrangement.spacedBy(tvReportItemSpacingDp(isTelevision).dp)
     ) {
         item {
             Column(
                 modifier = Modifier.fillMaxWidth()
                     .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface)), RoundedCornerShape(26.dp))
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp)
+                    .padding(tvReportHeaderPaddingDp(isTelevision).dp),
+                verticalArrangement = Arrangement.spacedBy(if (isTelevision) 8.dp else 5.dp)
             ) {
                 Text(if (fa) "گزارش تشخیصی دستگاه" else "DEVICE DIAGNOSTICS REPORT", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
-                Text(tr("Complete device report", fa), color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                Text(tr("Complete device report", fa), color = MaterialTheme.colorScheme.onSurface, fontSize = if (isTelevision) 28.sp else 23.sp, fontWeight = FontWeight.ExtraBold)
                 Text(
-                    if (fa) "PhoneXray تصویربرداری با اشعه ایکس انجام نمی‌دهد؛ Xray نام گزارش اطلاعات تشخیصی دستگاه است."
-                    else "PhoneXray does not perform X-ray imaging. Xray refers to the device diagnostics report.",
+                    if (fa) "TVXray تصویربرداری با اشعه ایکس انجام نمی‌دهد؛ Xray نام گزارش اطلاعات تشخیصی دستگاه است."
+                    else "TVXray does not perform X-ray imaging. Xray refers to the device diagnostics report.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 13.sp
+                    fontSize = if (isTelevision) 16.sp else 13.sp,
+                    lineHeight = if (isTelevision) 24.sp else 19.sp
                 )
-                Text(report.deviceLabel, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                Spacer(Modifier.height(8.dp))
+                Text(report.deviceLabel, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = if (isTelevision) 14.sp else 12.sp)
+                Spacer(Modifier.height(if (isTelevision) 12.dp else 8.dp))
                 Text(
                     if (fa) "${report.availableCount} از ${report.entries.size} مقدار در دسترس • ${report.coveragePercent}٪ پوشش" else "${report.availableCount} of ${report.entries.size} readings available • ${report.coveragePercent}% coverage",
-                    color = MaterialTheme.colorScheme.primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold
+                    color = MaterialTheme.colorScheme.primary, fontSize = if (isTelevision) 17.sp else 14.sp, fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     tr("Coverage describes API data availability only. It is not a device quality, safety, or battery-health score.", fa),
@@ -727,6 +915,14 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                 )
                 Spacer(Modifier.height(8.dp))
                 TextButton(
+                    modifier = Modifier
+                        .onFocusChanged { isSaveActionFocused = it.isFocused }
+                        .border(
+                            tvReportActionFocusBorderWidthDp(isTelevision, isSaveActionFocused).dp,
+                            MaterialTheme.colorScheme.primary,
+                            RoundedCornerShape(12.dp)
+                        )
+                        .heightIn(min = tvReportActionMinimumHeightDp(isTelevision).dp),
                     enabled = !isSavingReport,
                     onClick = {
                         isSavingReport = true
@@ -752,6 +948,14 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                 }
                 saveMessage?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
                 TextButton(
+                    modifier = Modifier
+                        .onFocusChanged { isExportActionFocused = it.isFocused }
+                        .border(
+                            tvReportActionFocusBorderWidthDp(isTelevision, isExportActionFocused).dp,
+                            MaterialTheme.colorScheme.primary,
+                            RoundedCornerShape(12.dp)
+                        )
+                        .heightIn(min = tvReportActionMinimumHeightDp(isTelevision).dp),
                     onClick = {
                         scope.launch {
                             val result = runCatching {
@@ -765,7 +969,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                                     putExtra(Intent.EXTRA_STREAM, uri)
                                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                 }
-                                context.startActivity(Intent.createChooser(shareIntent, tr("Share PhoneXray report", fa)))
+                                context.startActivity(Intent.createChooser(shareIntent, tr("Share TVXray report", fa)))
                                 exportMessage = tr("PDF report created.", fa)
                             }.onFailure {
                                 exportMessage = (if (fa) "ساخت فایل PDF ناموفق بود: " else "Could not create the PDF report: ") + (it.localizedMessage ?: if (fa) "خطای نامشخص" else "unknown error")
@@ -784,24 +988,24 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
-                Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.padding(if (isTelevision) 22.dp else 15.dp), verticalArrangement = Arrangement.spacedBy(if (isTelevision) 8.dp else 4.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(tr(entry.title, fa), color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text(tr(entry.title, fa), color = MaterialTheme.colorScheme.onSurface, fontSize = if (isTelevision) 17.sp else 14.sp, fontWeight = FontWeight.SemiBold)
                         Text(
                             localizedStatus(entry.status.name, fa),
                             color = if (entry.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE)
                                 MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
-                            fontSize = 12.sp
+                            fontSize = if (isTelevision) 14.sp else 12.sp
                         )
                     }
-                    Text(localizedReadingValue(entry.title, entry.value ?: tr("No value reported", fa), fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-                    Text(tr("Source: ${entry.source}", fa), color = MaterialTheme.colorScheme.outline, fontSize = 12.sp)
-                    Text(tr("Captured: " + SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(entry.capturedAtEpochMs)), fa), color = MaterialTheme.colorScheme.outline, fontSize = 12.sp)
-                    entry.note?.let { Text(tr(it, fa), color = MaterialTheme.colorScheme.tertiary, fontSize = 12.sp) }
+                    Text(localizedReadingValue(entry.title, entry.value ?: tr("No value reported", fa), fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = if (isTelevision) 16.sp else 13.sp)
+                    Text(tr("Source: ${entry.source}", fa), color = MaterialTheme.colorScheme.outline, fontSize = if (isTelevision) 14.sp else 12.sp)
+                    Text(tr("Captured: " + SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(entry.capturedAtEpochMs)), fa), color = MaterialTheme.colorScheme.outline, fontSize = if (isTelevision) 14.sp else 12.sp)
+                    entry.note?.let { Text(tr(it, fa), color = MaterialTheme.colorScheme.tertiary, fontSize = if (isTelevision) 14.sp else 12.sp) }
                 }
             }
         }
@@ -815,6 +1019,14 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                 Text(tr("Saved locally on this device", fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 Text(tr("Select two reports to compare their readings.", fa), color = MaterialTheme.colorScheme.outline, fontSize = 12.sp)
                 TextButton(
+                    modifier = Modifier
+                        .onFocusChanged { isCompareActionFocused = it.isFocused }
+                        .border(
+                            tvReportActionFocusBorderWidthDp(isTelevision, isCompareActionFocused).dp,
+                            MaterialTheme.colorScheme.primary,
+                            RoundedCornerShape(12.dp)
+                        )
+                        .heightIn(min = tvReportActionMinimumHeightDp(isTelevision).dp),
                     enabled = selectedHistoryIds.size == 2,
                     onClick = {
                         val older = history.firstOrNull { it.id == selectedHistoryIds[0] }
@@ -832,8 +1044,15 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
         }
         items(history, key = { "history-${it.id}" }) { saved ->
             val selected = saved.id in selectedHistoryIds
+            var isFocused by remember { mutableStateOf(false) }
             Card(
                 modifier = Modifier.fillMaxWidth()
+                    .onFocusChanged { isFocused = it.isFocused }
+                    .border(
+                        width = tvSecondaryActionFocusBorderWidthDp(isTelevision, isFocused).dp,
+                        color = MaterialTheme.colorScheme.primary,
+                        shape = RoundedCornerShape(16.dp)
+                    )
                     .semantics {
                         role = Role.Button
                         stateDescription = tr(
@@ -858,7 +1077,18 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                     }
                     Text(SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(saved.report.generatedAtEpochMs)), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                     Text(if (fa) "${saved.report.availableCount}/${saved.report.entries.size} مقدار در دسترس • ${saved.report.coveragePercent}٪ پوشش" else "${saved.report.availableCount}/${saved.report.entries.size} readings available • ${saved.report.coveragePercent}% coverage", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                    TextButton(onClick = { historyViewModel.delete(saved.id); selectedHistoryIds.remove(saved.id) }) {
+                    var isDeleteFocused by remember { mutableStateOf(false) }
+                    TextButton(
+                        modifier = Modifier
+                            .onFocusChanged { isDeleteFocused = it.isFocused }
+                            .border(
+                                tvReportActionFocusBorderWidthDp(isTelevision, isDeleteFocused).dp,
+                                MaterialTheme.colorScheme.tertiary,
+                                RoundedCornerShape(12.dp)
+                            )
+                            .heightIn(min = tvReportActionMinimumHeightDp(isTelevision).dp),
+                        onClick = { historyViewModel.delete(saved.id); selectedHistoryIds.remove(saved.id) }
+                    ) {
                         Text(tr("Delete report", fa), color = MaterialTheme.colorScheme.tertiary)
                     }
                 }
@@ -867,7 +1097,7 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
 
         item {
             Text(
-                tr("This report contains only readings exposed to PhoneXray by Android public APIs. It is generated and shared locally; it is not uploaded automatically.", fa),
+                tr("This report contains only readings exposed to TVXray by Android public APIs. It is generated and shared locally; it is not uploaded automatically.", fa),
                 color = MaterialTheme.colorScheme.outline, fontSize = 12.sp,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
@@ -921,20 +1151,21 @@ internal fun moreToolsEntries(isPersian: Boolean): List<MoreToolEntry> = if (isP
 }
 
 @Composable
-private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
+private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, isTelevision: Boolean = false, onSelect: (Int) -> Unit) {
     val tools = moreToolsEntries(isPersian)
-    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(start = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 16.dp, top = if (isTelevision) 28.dp else 16.dp, end = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 16.dp, bottom = tvSecondaryPageBottomPaddingDp(isTelevision).dp), verticalArrangement = Arrangement.spacedBy(if (isTelevision) 16.dp else 10.dp)) {
         item {
             Column(
                 Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(24.dp)).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 Text(if (isPersian) "مرکز ابزارها" else "TOOL CENTER", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                Text(if (isPersian) "ابزارهای ضروری PhoneXray" else "PhoneXray essentials", color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                Text(if (isPersian) "ابزارهای ضروری TVXray" else "TVXray essentials", color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
                 Text(if (isPersian) "ابزارهای مرتبط کنار هم قرار گرفته‌اند تا سریع‌تر به نتیجه برسی." else "Related tools are grouped together so you can get useful results faster.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             }
         }
         items(tools, key = { it.destination }) { tool ->
+            var isFocused by remember { mutableStateOf(false) }
             val icon = when (tool.destination) {
                 5 -> Icons.Default.Description
                 6 -> Icons.Default.Memory
@@ -942,8 +1173,15 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, o
             }
             Row(
                 modifier = Modifier.fillMaxWidth()
+                    .onFocusChanged { isFocused = it.isFocused }
+                    .border(
+                        width = tvSecondaryActionFocusBorderWidthDp(isTelevision, isFocused).dp,
+                        color = MaterialTheme.colorScheme.primary,
+                        shape = RoundedCornerShape(19.dp)
+                    )
                     .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(19.dp))
                     .clickable(role = Role.Button) { onSelect(tool.destination) }
+                    .heightIn(min = tvSecondaryActionMinimumHeightDp(isTelevision).dp)
                     .padding(horizontal = 15.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(13.dp)
@@ -969,7 +1207,8 @@ private fun DeviceDetailsHub(
     benchmark: AdvancedMetric?,
     isPersian: Boolean,
     onRunBenchmark: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isTelevision: Boolean = false
 ) {
     var selectedSection by rememberSaveable { mutableStateOf(0) }
     val sections = if (isPersian) listOf("سیستم", "سخت‌افزار", "آزمایش‌ها") else listOf("System", "Hardware", "Tests")
@@ -980,11 +1219,16 @@ private fun DeviceDetailsHub(
         ) {
             sections.forEachIndexed { index, label ->
                 val selected = selectedSection == index
+                var isFocused by remember { mutableStateOf(false) }
+                val tabShape = RoundedCornerShape(14.dp)
                 Box(
                     modifier = Modifier.weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
+                        .onFocusChanged { isFocused = it.isFocused }
+                        .clip(tabShape)
                         .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f))
                         .clickable(role = Role.Tab) { selectedSection = index }
+                        .border(tvDeviceDetailsTabFocusBorderWidthDp(isTelevision, isFocused).dp, MaterialTheme.colorScheme.primary, tabShape)
+                        .heightIn(min = tvDeviceDetailsTabMinimumHeightDp(isTelevision).dp)
                         .padding(horizontal = 4.dp, vertical = 12.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -999,12 +1243,12 @@ private fun DeviceDetailsHub(
             }
         }
         when (selectedSection) {
-            0 -> system?.let { SystemIntelligenceScreen(it, isPersian, Modifier.weight(1f)) }
+            0 -> system?.let { SystemIntelligenceScreen(it, isPersian, Modifier.weight(1f), isTelevision) }
                 ?: LoadingPanel(if (isPersian) "در حال دریافت اطلاعات سیستم…" else "Loading system details…", Modifier.weight(1f))
-            1 -> hardware?.let { HardwareDiagnosticsScreen(it, isPersian, Modifier.weight(1f)) }
+            1 -> hardware?.let { HardwareDiagnosticsScreen(it, isPersian, Modifier.weight(1f), isTelevision) }
                 ?: LoadingPanel(if (isPersian) "در حال دریافت اطلاعات سخت‌افزار…" else "Loading hardware details…", Modifier.weight(1f))
             else -> advanced?.let {
-                AdvancedDiagnosticsScreen(it, benchmark, isPersian, onRunBenchmark, Modifier.weight(1f))
+                AdvancedDiagnosticsScreen(it, benchmark, isPersian, onRunBenchmark, Modifier.weight(1f), isTelevision)
             } ?: LoadingPanel(if (isPersian) "در حال آماده‌سازی آزمایش‌ها…" else "Preparing diagnostics…", Modifier.weight(1f))
         }
     }
@@ -1016,8 +1260,10 @@ private fun AdvancedDiagnosticsScreen(
     benchmark: AdvancedMetric?,
     isPersian: Boolean,
     onRunBenchmark: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isTelevision: Boolean = false
 ) {
+    var isBenchmarkFocused by remember { mutableStateOf(false) }
     val sections = listOf(
         (if (isPersian) "پردازنده (CPU)" else "CPU") to snapshot.cpu,
         (if (isPersian) "پردازنده گرافیکی (GPU)" else "GPU") to snapshot.gpu,
@@ -1027,7 +1273,7 @@ private fun AdvancedDiagnosticsScreen(
         (if (isPersian) "شبکه" else "Network") to snapshot.network,
         (if (isPersian) "حافظه ذخیره‌سازی" else "Storage") to snapshot.storage
     )
-    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(start = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 18.dp, top = if (isTelevision) 28.dp else 18.dp, end = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 18.dp, bottom = tvSecondaryPageBottomPaddingDp(isTelevision).dp), verticalArrangement = Arrangement.spacedBy(if (isTelevision) 18.dp else 12.dp)) {
         item {
             DiagnosticScreenHeader(
                 eyebrow = if (isPersian) "آزمایشگاه سخت‌افزار" else "ADVANCED HARDWARE LAB",
@@ -1055,7 +1301,13 @@ private fun AdvancedDiagnosticsScreen(
             Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(if (isPersian) "آزمون سرعت حافظه" else "Storage speed test", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 Text(if (isPersian) "یک فایل موقت ۴ مگابایتی در حافظه خصوصی برنامه نوشته و خوانده می‌شود و سپس حذف می‌شود." else "A temporary 4 MB file is written and read in app-private storage, then deleted.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                TextButton(onClick = onRunBenchmark) { Text(if (isPersian) "اجرای آزمون خواندن و نوشتن" else "Run read/write benchmark") }
+                TextButton(
+                    modifier = Modifier
+                        .onFocusChanged { isBenchmarkFocused = it.isFocused }
+                        .border(tvBenchmarkActionFocusBorderWidthDp(isTelevision, isBenchmarkFocused).dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp))
+                        .heightIn(min = tvBenchmarkActionMinimumHeightDp(isTelevision).dp),
+                    onClick = onRunBenchmark
+                ) { Text(if (isPersian) "اجرای آزمون خواندن و نوشتن" else "Run read/write benchmark") }
                 benchmark?.let { Text(it.reading.value ?: it.reading.note.orEmpty(), color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp) }
             }
         }
@@ -1063,7 +1315,7 @@ private fun AdvancedDiagnosticsScreen(
 }
 
 @Composable
-private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, isPersian: Boolean, modifier: Modifier = Modifier) {
+private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, isPersian: Boolean, modifier: Modifier = Modifier, isTelevision: Boolean = false) {
     val fa = isPersian
     val readings = listOf(
         "System-on-chip model" to snapshot.socModel,
@@ -1078,8 +1330,13 @@ private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, isPersian: Boo
     )
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(
+            start = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 18.dp,
+            top = if (isTelevision) 28.dp else 18.dp,
+            end = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 18.dp,
+            bottom = tvSecondaryPageBottomPaddingDp(isTelevision).dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(if (isTelevision) 18.dp else 12.dp)
     ) {
         item {
             DiagnosticScreenHeader(
@@ -1089,14 +1346,14 @@ private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, isPersian: Boo
             )
         }
         items(readings, key = { it.first }) { (title, reading) ->
-            HardwareReadingCard(tr(title, fa), fa, reading.value?.toString(), reading.status.name, reading.source, reading.note)
+            HardwareReadingCard(tr(title, fa), fa, reading.value?.toString(), reading.status.name, reading.source, reading.note, isTelevision)
         }
         item {
             Column(
                 modifier = Modifier.fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp))
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(tvHardwareFeaturePanelPaddingDp(isTelevision).dp),
+                verticalArrangement = Arrangement.spacedBy(if (isTelevision) 12.dp else 8.dp)
             ) {
                 Text(tr("ANDROID SYSTEM FEATURES", fa), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 val features = snapshot.systemFeatures.value
@@ -1126,20 +1383,36 @@ private fun HardwareReadingCard(
     value: String?,
     status: String,
     source: String,
-    note: String?
+    note: String?,
+    isTelevision: Boolean = false
 ) {
-    DiagnosticValueCard(
-        title = tr(title, isPersian),
-        value = value ?: tr("Not exposed by Android", isPersian),
+    var isFocused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(20.dp)
+    Box(
+        modifier = Modifier.fillMaxWidth()
+            .onFocusChanged { isFocused = it.isFocused }
+            .border(tvHardwareReadingFocusBorderWidthDp(isTelevision, isFocused).dp, MaterialTheme.colorScheme.primary, shape)
+            .heightIn(min = tvHardwareReadingMinimumHeightDp(isTelevision).dp)
+            .then(if (isTelevision) Modifier.focusable() else Modifier)
+    ) {
+        DiagnosticValueCard(
+            title = tr(title, isPersian),
+            value = value ?: tr("Not exposed by Android", isPersian),
         statusLabel = localizedStatus(status, isPersian),
         isAvailable = status == "AVAILABLE",
         source = tr(source, isPersian),
-        note = note?.let { tr(it, isPersian) }
-    )
+            note = note?.let { tr(it, isPersian) }
+        )
+    }
 }
 
 @Composable
-private fun SystemIntelligenceScreen(snapshot: SystemSnapshot, isPersian: Boolean, modifier: Modifier = Modifier) {
+private fun SystemIntelligenceScreen(
+    snapshot: SystemSnapshot,
+    isPersian: Boolean,
+    modifier: Modifier = Modifier,
+    isTelevision: Boolean = false
+) {
     val fa = isPersian
     val readings = listOf(
         "Device codename" to snapshot.deviceCodename,
@@ -1156,10 +1429,19 @@ private fun SystemIntelligenceScreen(snapshot: SystemSnapshot, isPersian: Boolea
         "Process architecture" to snapshot.processArchitecture,
         "System uptime" to snapshot.uptime
     )
+    val horizontalPadding = tvSystemIntelligenceHorizontalPaddingDp(
+        isTelevision,
+        LocalConfiguration.current.screenWidthDp
+    )
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(
+            start = horizontalPadding.dp,
+            top = tvSystemIntelligenceTopPaddingDp(isTelevision).dp,
+            end = horizontalPadding.dp,
+            bottom = tvSystemIntelligenceBottomPaddingDp(isTelevision).dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(tvSystemIntelligenceItemSpacingDp(isTelevision).dp)
     ) {
         item {
             DiagnosticScreenHeader(
@@ -1169,12 +1451,13 @@ private fun SystemIntelligenceScreen(snapshot: SystemSnapshot, isPersian: Boolea
             )
         }
         items(readings, key = { it.first }) { (title, reading) ->
-            SystemReadingCard(tr(title, fa), reading, fa)
+            SystemReadingCard(tr(title, fa), reading, fa, isTelevision)
         }
         item {
             Text(
                 tr("Build fingerprint and bootloader strings are shown as reported by Android. They do not prove that a device is secure, rooted, genuine, or free from modification.", fa),
-                color = MaterialTheme.colorScheme.outline, fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.outline,
+                fontSize = 12.sp,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
         }
@@ -1182,15 +1465,34 @@ private fun SystemIntelligenceScreen(snapshot: SystemSnapshot, isPersian: Boolea
 }
 
 @Composable
-private fun SystemReadingCard(title: String, reading: DiagnosticReading<String>, isPersian: Boolean) {
-    DiagnosticValueCard(
-        title = title,
-        value = reading.value ?: tr("Not reported", isPersian),
-        statusLabel = localizedStatus(reading.status.name, isPersian),
-        isAvailable = reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE,
-        source = tr(reading.source, isPersian),
-        note = reading.note?.let { tr(it, isPersian) }
-    )
+private fun SystemReadingCard(
+    title: String,
+    reading: DiagnosticReading<String>,
+    isPersian: Boolean,
+    isTelevision: Boolean
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(20.dp)
+    Box(
+        modifier = Modifier.fillMaxWidth()
+            .onFocusChanged { isFocused = it.isFocused }
+            .border(
+                tvSystemReadingFocusBorderWidthDp(isTelevision, isFocused).dp,
+                MaterialTheme.colorScheme.primary,
+                shape
+            )
+            .heightIn(min = tvSystemReadingMinimumHeightDp(isTelevision).dp)
+            .then(if (isTelevision) Modifier.focusable() else Modifier)
+    ) {
+        DiagnosticValueCard(
+            title = title,
+            value = reading.value ?: tr("Not reported", isPersian),
+            statusLabel = localizedStatus(reading.status.name, isPersian),
+            isAvailable = reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE,
+            source = tr(reading.source, isPersian),
+            note = reading.note?.let { tr(it, isPersian) }
+        )
+    }
 }
 
 @Composable
@@ -1217,7 +1519,7 @@ private fun LoadingPanel(message: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boolean, modifier: Modifier = Modifier) {
+private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boolean, modifier: Modifier = Modifier, isTelevision: Boolean = false) {
     val fa = isPersian
     val readings = listOf(
         "Charge level" to snapshot.level,
@@ -1239,15 +1541,15 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boole
     )
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(start = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 16.dp, top = if (isTelevision) 28.dp else 14.dp, end = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 16.dp, bottom = tvSecondaryPageBottomPaddingDp(isTelevision).dp),
+        verticalArrangement = Arrangement.spacedBy(if (isTelevision) 18.dp else 12.dp)
     ) {
         item {
             Column(
                 Modifier.fillMaxWidth()
                     .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface)), RoundedCornerShape(26.dp))
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(tvBatteryOverviewPaddingDp(isTelevision).dp),
+                verticalArrangement = Arrangement.spacedBy(if (isTelevision) 10.dp else 8.dp)
             ) {
                 Text(if (fa) "آزمایشگاه انرژی" else "POWER & THERMAL LAB", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
                 Text(if (fa) "وضعیت باتری" else "Battery overview", color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
@@ -1275,7 +1577,7 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boole
             Text(if (fa) "اندازه‌گیری‌ها" else "MEASUREMENTS", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         }
         items(readings, key = { it.first }) { (title, reading) ->
-            DisplayReadingCard(tr(title, fa), reading, fa)
+            BatteryReadingCard(tr(title, fa), reading, fa, isTelevision)
         }
         item {
             Text(tr("Battery health is Android's reported health state, not a measured remaining-capacity or lifespan estimate. Current and charge-counter availability varies by device.", fa), color = MaterialTheme.colorScheme.outline, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(vertical = 8.dp))
@@ -1283,8 +1585,31 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boole
     }
 }
 
+
 @Composable
-private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, isPersian: Boolean, modifier: Modifier = Modifier) {
+private fun BatteryReadingCard(title: String, reading: DiagnosticReading<String>, isPersian: Boolean, isTelevision: Boolean) {
+    var isFocused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(20.dp)
+    Box(
+        modifier = Modifier.fillMaxWidth()
+            .onFocusChanged { isFocused = it.isFocused }
+            .border(tvBatteryReadingFocusBorderWidthDp(isTelevision, isFocused).dp, MaterialTheme.colorScheme.primary, shape)
+            .heightIn(min = tvBatteryReadingMinimumHeightDp(isTelevision).dp)
+            .then(if (isTelevision) Modifier.focusable() else Modifier)
+    ) {
+        DiagnosticValueCard(
+            title = title,
+            value = reading.value ?: localizedStatus(reading.status.name, isPersian),
+            statusLabel = localizedStatus(reading.status.name, isPersian),
+            isAvailable = reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE,
+            source = tr(reading.source, isPersian),
+            note = reading.note?.let { tr(it, isPersian) }
+        )
+    }
+}
+
+@Composable
+private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, isPersian: Boolean, modifier: Modifier = Modifier, isTelevision: Boolean = false) {
     val fa = isPersian
     val readings = listOf(
         "Physical display mode" to snapshot.resolution,
@@ -1296,14 +1621,14 @@ private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, isPersian: Boole
     )
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(start = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 16.dp, top = if (isTelevision) 28.dp else 14.dp, end = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 16.dp, bottom = tvSecondaryPageBottomPaddingDp(isTelevision).dp),
+        verticalArrangement = Arrangement.spacedBy(if (isTelevision) 18.dp else 12.dp)
     ) {
         item {
             Column(
                 Modifier.fillMaxWidth()
                     .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface)), RoundedCornerShape(26.dp))
-                    .padding(20.dp),
+                     .padding(tvDisplayHeroPaddingDp(isTelevision).dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(if (fa) "آزمایشگاه نمایشگر" else "DISPLAY LAB", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
@@ -1324,7 +1649,7 @@ private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, isPersian: Boole
         }
         item { Text(if (fa) "جزئیات فنی" else "TECHNICAL DETAILS", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }
         items(readings, key = { it.first }) { (title, reading) ->
-            DisplayReadingCard(tr(title, fa), reading, fa)
+            DisplayReadingCard(tr(title, fa), reading, fa, isTelevision)
         }
         item {
             Text(tr("Refresh rates are reported by Android. The active rate can change dynamically due to system policy, power mode, and display content.", fa), color = MaterialTheme.colorScheme.outline, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(vertical = 8.dp))
@@ -1333,20 +1658,33 @@ private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, isPersian: Boole
 }
 
 @Composable
-private fun DisplayReadingCard(title: String, reading: DiagnosticReading<String>, isPersian: Boolean) {
-    DiagnosticValueCard(
-        title = tr(title, isPersian),
-        value = reading.value ?: localizedStatus(reading.status.name, isPersian),
-        statusLabel = localizedStatus(reading.status.name, isPersian),
-        isAvailable = reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE,
-        source = tr(reading.source, isPersian),
-        note = reading.note?.let { tr(it, isPersian) }
-    )
+private fun DisplayReadingCard(title: String, reading: DiagnosticReading<String>, isPersian: Boolean, isTelevision: Boolean = false) {
+    var isFocused by remember { mutableStateOf(false) }
+    Box(
+        modifier = Modifier.fillMaxWidth()
+            .onFocusChanged { isFocused = it.isFocused }
+            .border(tvDisplayDetailFocusBorderWidthDp(isTelevision, isFocused).dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(20.dp))
+            .heightIn(min = tvDisplayDetailMinimumHeightDp(isTelevision).dp)
+            .then(if (isTelevision) Modifier.focusable() else Modifier)
+    ) {
+        DiagnosticValueCard(
+            title = tr(title, isPersian),
+            value = reading.value ?: localizedStatus(reading.status.name, isPersian),
+            statusLabel = localizedStatus(reading.status.name, isPersian),
+            isAvailable = reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE,
+            source = tr(reading.source, isPersian),
+            note = reading.note?.let { tr(it, isPersian) }
+        )
+    }
 }
 
 @Composable
-private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, onOpenAi: () -> Unit, aiStatus: AiServiceStatus, modifier: Modifier = Modifier) {
+private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, onOpenAi: () -> Unit, aiStatus: AiServiceStatus, modifier: Modifier = Modifier, isTelevision: Boolean = false) {
     val fa = isPersian
+    if (isTelevision) {
+        TvDashboard(snapshot, fa, onOpenAi, aiStatus, modifier)
+        return
+    }
     val cards = listOf(
         "Processor cores" to snapshot.processorCores,
         "Total memory" to snapshot.totalMemoryBytes,
@@ -1417,7 +1755,7 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, onOpenAi: ()
                         Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(if (fa) "دستیار هوشمند PhoneXray" else "PhoneXray AI Assistant", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text(if (fa) "دستیار هوشمند TVXray" else "TVXray AI Assistant", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                         Text(if (fa) "تحلیل گوشی و پاسخ به پرسش‌ها" else "Understand your device and ask questions", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                         Text(
                             when (aiStatus) {
@@ -1439,8 +1777,8 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, onOpenAi: ()
         }
         item {
             Text(
-                if (fa) "PhoneXray تصویربرداری با اشعه ایکس انجام نمی‌دهد؛ Xray فقط نام گزارش تشخیصی اطلاعات دستگاه است."
-                else "PhoneXray does not perform X-ray imaging; Xray is only the name of its device diagnostics report.",
+                if (fa) "TVXray تصویربرداری با اشعه ایکس انجام نمی‌دهد؛ Xray فقط نام گزارش تشخیصی اطلاعات دستگاه است."
+                else "TVXray does not perform X-ray imaging; Xray is only the name of its device diagnostics report.",
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp
@@ -1472,8 +1810,252 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, onOpenAi: ()
     }
 }
 
+
 @Composable
-private fun DashboardMetricCard(title: String, reading: DiagnosticReading<*>, isPersian: Boolean, modifier: Modifier = Modifier) {
+private fun TvDashboard(
+    snapshot: DeviceSnapshot,
+    isPersian: Boolean,
+    onOpenAi: () -> Unit,
+    aiStatus: AiServiceStatus,
+    modifier: Modifier = Modifier
+) {
+    val fa = isPersian
+    val deviceName = listOfNotNull(snapshot.manufacturer.value, snapshot.model.value)
+        .joinToString(" ")
+        .ifBlank { tr("Unknown device", fa) }
+    val batteryValue = snapshot.batteryPercent.value?.let { "$it%" } ?: "—"
+    val cards = listOf(
+        "Processor cores" to snapshot.processorCores,
+        "Total memory" to snapshot.totalMemoryBytes,
+        "Available memory" to snapshot.availableMemoryBytes,
+        "Total storage" to snapshot.storageTotalBytes,
+        "Free storage" to snapshot.storageFreeBytes,
+        "Battery" to snapshot.batteryPercent,
+        "Battery temperature" to snapshot.batteryTemperatureCelsius,
+        "Sensors" to snapshot.sensorCount,
+        "Thermal status" to snapshot.thermalStatus
+    )
+
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val columns = TvDashboardLayoutPolicy.metricColumns(maxWidth.value.toInt())
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = 40.dp,
+                end = 40.dp,
+                top = 28.dp,
+                bottom = 36.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(22.dp)
+        ) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(
+                                        MaterialTheme.colorScheme.surfaceVariant,
+                                        MaterialTheme.colorScheme.surface
+                                    )
+                                ),
+                                RoundedCornerShape(28.dp)
+                            )
+                            .padding(28.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            if (fa) "وضعیت دستگاه" else "DEVICE STATUS",
+                            color = MaterialTheme.colorScheme.primary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.2.sp
+                        )
+                        Text(
+                            deviceName,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSize = 30.sp,
+                            lineHeight = 38.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            (if (fa) "اندروید " else "Android ") +
+                                (snapshot.androidVersion.value ?: tr("Unavailable", fa)) +
+                                "  •  API " + (snapshot.apiLevel.value?.toString() ?: "—"),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 16.sp
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(36.dp)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    if (fa) "شارژ باتری" else "BATTERY LEVEL",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    batteryValue,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontSize = 28.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    if (fa) "حسگرهای شناسایی‌شده" else "SENSORS DETECTED",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    snapshot.sensorCount.value?.toString() ?: "—",
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontSize = 28.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+
+                    var aiFocused by remember { mutableStateOf(false) }
+                    Column(
+                        modifier = Modifier
+                            .widthIn(min = 300.dp, max = 360.dp)
+                            .fillMaxWidth()
+                            .onFocusChanged { aiFocused = it.isFocused }
+                            .then(
+                                if (aiFocused) Modifier.border(
+                                    3.dp,
+                                    MaterialTheme.colorScheme.primary,
+                                    RoundedCornerShape(28.dp)
+                                ) else Modifier
+                            )
+                            .background(
+                                MaterialTheme.colorScheme.surfaceVariant,
+                                RoundedCornerShape(28.dp)
+                            )
+                            .clickable(role = Role.Button, onClick = onOpenAi)
+                            .padding(24.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.AutoAwesome,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(34.dp)
+                        )
+                        Text(
+                            if (fa) "دستیار هوشمند TVXray" else "TVXray AI Assistant",
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            if (fa) "درباره دستگاه Android TV سؤال بپرس و اطلاعاتش را تحلیل کن."
+                            else "Ask questions and explore the Android TV device diagnostics.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 14.sp,
+                            lineHeight = 21.sp
+                        )
+                        Text(
+                            when (aiStatus) {
+                                AiServiceStatus.CHECKING -> if (fa) "در حال بررسی اتصال…" else "Checking connection…"
+                                AiServiceStatus.OFFLINE -> if (fa) "اینترنت قطع است" else "Internet unavailable"
+                                AiServiceStatus.SERVICE_UNAVAILABLE -> if (fa) "سرویس فعلاً در دسترس نیست" else "Service unavailable"
+                                AiServiceStatus.READY -> if (fa) "سرویس متصل است" else "Service reachable"
+                                AiServiceStatus.SENDING -> if (fa) "در حال پاسخ‌گویی…" else "Generating…"
+                                AiServiceStatus.ERROR -> if (fa) "خطای موقت" else "Temporary error"
+                            },
+                            color = if (aiStatus == AiServiceStatus.READY) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(
+                        if (fa) "نمای کلی سخت‌افزار" else "HARDWARE OVERVIEW",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.1.sp
+                    )
+                    Text(
+                        if (fa) "شاخص‌های دستگاه" else "Device metrics",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            items(cards.chunked(columns)) { row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    row.forEach { (title, reading) ->
+                        DashboardMetricCard(
+                            title = tr(title, fa),
+                            reading = reading,
+                            isPersian = fa,
+                            isTelevision = true,
+                            modifier = Modifier.weight(1f).heightIn(min = 156.dp)
+                        )
+                    }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                            RoundedCornerShape(18.dp)
+                        )
+                        .padding(18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Icon(
+                        Icons.Default.Description,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        if (fa) "این اطلاعات مربوط به دستگاه Android TV یا TV Box است و لزوماً مشخصات پنل تلویزیون متصل را نشان نمی‌دهد."
+                        else "These readings describe the Android TV device or TV box. They do not necessarily describe the connected television panel.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 13.sp,
+                        lineHeight = 20.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DashboardMetricCard(
+    title: String,
+    reading: DiagnosticReading<*>,
+    isPersian: Boolean,
+    modifier: Modifier = Modifier,
+    isTelevision: Boolean = false
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(21.dp)
     val available = reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE
     val displayValue = when (val value = reading.value) {
         is Long -> formatBytes(value)
@@ -1483,7 +2065,16 @@ private fun DashboardMetricCard(title: String, reading: DiagnosticReading<*>, is
         else -> value.toString()
     }
     Column(
-        modifier = modifier.heightIn(min = 132.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(21.dp)).padding(14.dp),
+        modifier = modifier
+            .heightIn(min = 132.dp)
+            .onFocusChanged { isFocused = it.isFocused }
+            .then(if (tvDashboardMetricCardFocusEnabled(isTelevision)) Modifier.focusable() else Modifier)
+            .then(
+                if (isFocused) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, shape)
+                else Modifier
+            )
+            .background(MaterialTheme.colorScheme.surface, shape)
+            .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -1497,8 +2088,10 @@ private fun DashboardMetricCard(title: String, reading: DiagnosticReading<*>, is
 }
 
 @Composable
-private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: Modifier = Modifier) {
+private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: Modifier = Modifier, isTelevision: Boolean = false) {
     val fa = isPersian
+    var searchFocused by remember { mutableStateOf(false) }
+    var clearSearchFocused by remember { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var selectedSensor by remember { mutableStateOf<SensorInfo?>(null) }
     val filtered = remember(sensors, query) {
@@ -1511,8 +2104,13 @@ private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: M
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(
+            start = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 18.dp,
+            top = if (isTelevision) 28.dp else 18.dp,
+            end = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 18.dp,
+            bottom = tvSecondaryPageBottomPaddingDp(isTelevision).dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(if (isTelevision) 18.dp else 12.dp)
     ) {
         item {
             DiagnosticScreenHeader(
@@ -1527,7 +2125,10 @@ private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: M
                 onValueChange = { query = it },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
+                    .onFocusChanged { searchFocused = it.isFocused }
+                    .border(tvSensorActionFocusBorderWidthDp(isTelevision, searchFocused).dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp))
                     .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
+                    .heightIn(min = tvSensorActionMinimumHeightDp(isTelevision).dp)
                     .padding(horizontal = 16.dp, vertical = 15.dp)
                     .semantics { contentDescription = if (fa) "جست‌وجوی حسگرها یا سازندگان" else "Search sensors or vendors" },
                 textStyle = androidx.compose.ui.text.TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp),
@@ -1551,7 +2152,12 @@ private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: M
                         style = MaterialTheme.typography.bodyLarge
                     )
                     if (query.isNotBlank()) {
-                        TextButton(onClick = { query = "" }) {
+                        TextButton(
+                            onClick = { query = "" },
+                            modifier = Modifier.onFocusChanged { clearSearchFocused = it.isFocused }
+                                .border(tvSensorActionFocusBorderWidthDp(isTelevision, clearSearchFocused).dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp))
+                                .heightIn(min = tvSensorActionMinimumHeightDp(isTelevision).dp)
+                        ) {
                             Text(tr("Clear search", fa))
                         }
                     }
@@ -1559,7 +2165,7 @@ private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: M
             }
         } else {
             items(filtered, key = { it.type.toString() + "-" + it.name + "-" + it.vendor }) { sensor ->
-                SensorInfoCard(sensor, fa) { selectedSensor = sensor }
+                SensorInfoCard(sensor, fa, isTelevision) { selectedSensor = sensor }
             }
         }
         item {
@@ -1571,16 +2177,22 @@ private fun SensorLab(sensors: List<SensorInfo>, isPersian: Boolean, modifier: M
         }
     }
     selectedSensor?.let { sensor ->
-        SensorLiveDialog(sensor = sensor, isPersian = fa, onDismiss = { selectedSensor = null })
+        SensorLiveDialog(sensor = sensor, isPersian = fa, isTelevision = isTelevision, onDismiss = { selectedSensor = null })
     }
 }
 
 @Composable
-private fun SensorInfoCard(sensor: SensorInfo, isPersian: Boolean, onClick: () -> Unit) {
+private fun SensorInfoCard(sensor: SensorInfo, isPersian: Boolean, isTelevision: Boolean, onClick: () -> Unit) {
     val fa = isPersian
+    var isFocused by remember { mutableStateOf(false) }
+    val cardShape = RoundedCornerShape(22.dp)
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
-        shape = RoundedCornerShape(22.dp),
+        modifier = Modifier.fillMaxWidth()
+            .onFocusChanged { isFocused = it.isFocused }
+            .border(tvSensorCardFocusBorderWidthDp(isTelevision, isFocused).dp, MaterialTheme.colorScheme.primary, cardShape)
+            .heightIn(min = tvSensorCardMinimumHeightDp(isTelevision).dp)
+            .clickable(role = Role.Button, onClick = onClick),
+        shape = cardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1607,8 +2219,9 @@ private fun SensorInfoCard(sensor: SensorInfo, isPersian: Boolean, onClick: () -
 }
 
 @Composable
-private fun SensorLiveDialog(sensor: SensorInfo, isPersian: Boolean, onDismiss: () -> Unit) {
+private fun SensorLiveDialog(sensor: SensorInfo, isPersian: Boolean, isTelevision: Boolean, onDismiss: () -> Unit) {
     val fa = isPersian
+    var closeFocused by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val sensorManager = remember(context) {
         context.getSystemService(android.content.Context.SENSOR_SERVICE) as SensorManager
@@ -1680,7 +2293,12 @@ private fun SensorLiveDialog(sensor: SensorInfo, isPersian: Boolean, onDismiss: 
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.onFocusChanged { closeFocused = it.isFocused }
+                    .border(tvSensorActionFocusBorderWidthDp(isTelevision, closeFocused).dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp))
+                    .heightIn(min = tvSensorActionMinimumHeightDp(isTelevision).dp)
+            ) {
                 Text(tr("Close", fa), color = MaterialTheme.colorScheme.primary)
             }
         }
@@ -1781,7 +2399,7 @@ private fun tr(text: String, isPersian: Boolean): String {
         "Display" to "نمایشگر",
         "Battery" to "باتری",
         "MORE TOOLS" to "ابزارهای بیشتر",
-        "Explore PhoneXray" to "بخش‌های تخصصی PhoneXray",
+        "Explore TVXray" to "بخش‌های تخصصی TVXray",
         "Charging" to "در حال شارژ",
         "Discharging" to "در حال تخلیه شارژ",
         "Not charging" to "در حال شارژ نیست",
@@ -1832,9 +2450,9 @@ private fun tr(text: String, isPersian: Boolean): String {
         "unknown error" to "خطای نامشخص",
         "Report saved to on-device history." to "گزارش در تاریخچه همین دستگاه ذخیره شد.",
         "PDF report created." to "فایل PDF گزارش ساخته شد.",
-        "Share PhoneXray report" to "اشتراک‌گذاری گزارش PhoneXray",
+        "Share TVXray report" to "اشتراک‌گذاری گزارش TVXray",
         "No saved reports yet. Use “Save to history” above after a scan." to "هنوز گزارشی ذخیره نشده است. پس از بررسی دستگاه، گزینه «ذخیره در تاریخچه» را انتخاب کنید.",
-        "This report contains only readings exposed to PhoneXray by Android public APIs. It is generated and shared locally; it is not uploaded automatically." to "این گزارش فقط شامل داده‌هایی است که اندروید از طریق APIهای عمومی در اختیار PhoneXray می‌گذارد. گزارش به‌صورت محلی ساخته می‌شود و بدون انتخاب شما جایی بارگذاری نمی‌شود.",
+        "This report contains only readings exposed to TVXray by Android public APIs. It is generated and shared locally; it is not uploaded automatically." to "این گزارش فقط شامل داده‌هایی است که اندروید از طریق APIهای عمومی در اختیار TVXray می‌گذارد. گزارش به‌صورت محلی ساخته می‌شود و بدون انتخاب شما جایی بارگذاری نمی‌شود.",
         "Continuous" to "پیوسته",
         "On change" to "هنگام تغییر",
         "One shot" to "تک‌مرحله‌ای",
@@ -1866,7 +2484,7 @@ private fun tr(text: String, isPersian: Boolean): String {
         "Dynamic sensor metadata" to "فراداده حسگر پویا",
         "Additional information" to "اطلاعات تکمیلی",
         "APP SETTINGS" to "تنظیمات برنامه",
-        "Make PhoneXray yours" to "PhoneXray را مطابق سلیقه‌ات تنظیم کن",
+        "Make TVXray yours" to "TVXray را مطابق سلیقه‌ات تنظیم کن",
         "Your preferences are saved on this device." to "تنظیمات شما روی همین دستگاه ذخیره می‌شوند.",
         "APP LANGUAGE" to "زبان برنامه",
         "APPEARANCE" to "ظاهر برنامه",
@@ -2005,11 +2623,11 @@ private fun tr(text: String, isPersian: Boolean): String {
 
         "Refresh diagnostics" to "به‌روزرسانی اطلاعات",
         "No value reported" to "مقداری گزارش نشده است",
-        "Share PhoneXray report" to "اشتراک‌گذاری گزارش PhoneXray",
+        "Share TVXray report" to "اشتراک‌گذاری گزارش TVXray",
         "PDF report created." to "فایل PDF گزارش ساخته شد",
         "Report saved to on-device history." to "گزارش در تاریخچه دستگاه ذخیره شد",
         "No saved reports yet. Use “Save to history” above after a scan." to "هنوز گزارشی ذخیره نشده است. پس از بررسی دستگاه، از گزینه ذخیره در تاریخچه استفاده کنید.",
-        "This report contains only readings exposed to PhoneXray by Android public APIs. It is generated and shared locally; it is not uploaded automatically." to "این گزارش فقط شامل اطلاعاتی است که اندروید از طریق APIهای عمومی در اختیار PhoneXray قرار می‌دهد. گزارش به‌صورت محلی ساخته و با انتخاب شما به اشتراک گذاشته می‌شود و خودکار بارگذاری نمی‌شود."
+        "This report contains only readings exposed to TVXray by Android public APIs. It is generated and shared locally; it is not uploaded automatically." to "این گزارش فقط شامل اطلاعاتی است که اندروید از طریق APIهای عمومی در اختیار TVXray قرار می‌دهد. گزارش به‌صورت محلی ساخته و با انتخاب شما به اشتراک گذاشته می‌شود و خودکار بارگذاری نمی‌شود."
     ).toMap()
     return translations[text] ?: when {
         text.startsWith("Source: ") -> "منبع: " + text.removePrefix("Source: ")
@@ -2030,16 +2648,32 @@ private fun formatBytes(bytes: Long): String {
 
 
 @Composable
-private fun SettingsChoice(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun SettingsChoice(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    isTelevision: Boolean = false,
+    focusRequester: FocusRequester? = null
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val focusShape = RoundedCornerShape(14.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .onFocusChanged { isFocused = it.isFocused }
+            .then(
+                if (tvSettingsChoiceFocusEnabled(isTelevision) && isFocused) {
+                    Modifier.border(3.dp, MaterialTheme.colorScheme.primary, focusShape)
+                } else Modifier
+            )
+            .then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
             .selectable(
                 selected = selected,
                 role = Role.RadioButton,
                 onClick = onClick
             )
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .heightIn(min = tvSettingsChoiceMinimumHeightDp(isTelevision).dp)
+            .padding(horizontal = 8.dp, vertical = if (isTelevision) 10.dp else 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         RadioButton(
@@ -2055,8 +2689,60 @@ private fun SettingsChoice(label: String, selected: Boolean, onClick: () -> Unit
     }
 }
 
+
 @Composable
-private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreferencesViewModel, aiViewModel: PhoneXrayAiViewModel, modifier: Modifier = Modifier) {
+private fun SettingsRemoteActionButton(
+    isTelevision: Boolean,
+    onClick: () -> Unit,
+    content: @Composable RowScope.() -> Unit
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(14.dp)
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .onFocusChanged { isFocused = it.isFocused }
+            .then(
+                if (tvSettingsActionFocusBorderWidthDp(isTelevision, isFocused) > 0) {
+                    Modifier.border(tvSettingsActionFocusBorderWidthDp(isTelevision, isFocused).dp, MaterialTheme.colorScheme.primary, shape)
+                } else Modifier
+            )
+            .heightIn(min = tvSettingsActionMinimumHeightDp(isTelevision).dp),
+        content = content
+    )
+}
+
+@Composable
+private fun SettingsRemoteSwitch(
+    checked: Boolean,
+    isTelevision: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(50)
+    androidx.compose.material3.Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = Modifier
+            .onFocusChanged { isFocused = it.isFocused }
+            .then(
+                if (tvSettingsSwitchFocusBorderWidthDp(isTelevision, isFocused) > 0) {
+                    Modifier.border(tvSettingsSwitchFocusBorderWidthDp(isTelevision, isFocused).dp, MaterialTheme.colorScheme.primary, shape)
+                } else Modifier
+            )
+            .heightIn(min = tvSettingsSwitchMinimumHeightDp(isTelevision).dp)
+    )
+}
+
+@Composable
+private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreferencesViewModel, aiViewModel: PhoneXrayAiViewModel, isTelevision: Boolean, modifier: Modifier = Modifier) {
+    val settingsEntryFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(isTelevision) {
+        if (tvSettingsInitialFocusEnabled(isTelevision)) {
+            settingsEntryFocusRequester.requestFocus()
+        }
+    }
     val context = LocalContext.current
     val notificationManager = remember(context) { PhoneXrayNotificationManager(context) }
     var statusNotificationEnabled by remember { mutableStateOf(notificationManager.isStatusEnabled()) }
@@ -2089,8 +2775,8 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
         } else {
             android.widget.Toast.makeText(
                 context,
-                if (preferences.language == AppLanguage.PERSIAN) "از صفحه اصلی گوشی، بخش ابزارک‌ها را باز کن و PhoneXray را انتخاب کن."
-                else "Open Widgets from your home screen and choose PhoneXray.",
+                if (preferences.language == AppLanguage.PERSIAN) "از صفحه اصلی گوشی، بخش ابزارک‌ها را باز کن و TVXray را انتخاب کن."
+                else "Open Widgets from your home screen and choose TVXray.",
                 android.widget.Toast.LENGTH_LONG
             ).show()
         }
@@ -2101,27 +2787,43 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
     var showDeviceContextConsent by rememberSaveable { mutableStateOf(false) }
     val includeDeviceContext by aiViewModel.includeDiagnostics.collectAsStateWithLifecycle()
     val fa = preferences.language == AppLanguage.PERSIAN
-    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val availableWidthDp = context.resources.configuration.screenWidthDp
+    val settingsHorizontalPadding = if (isTelevision) {
+        tvDisplayHorizontalPaddingDp(availableWidthDp).dp
+    } else {
+        18.dp
+    }
+    val settingsBottomPadding = tvSettingsBottomPaddingDp(isTelevision).dp
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = settingsHorizontalPadding,
+            top = if (isTelevision) 28.dp else 18.dp,
+            end = settingsHorizontalPadding,
+            bottom = settingsBottomPadding
+        ),
+        verticalArrangement = Arrangement.spacedBy(if (isTelevision) 18.dp else 12.dp)
+    ) {
         item {
             Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface)), RoundedCornerShape(26.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(if (fa) "شخصی‌سازی" else "PERSONALIZATION", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
-                Text(if (fa) "تنظیمات PhoneXray" else "Make PhoneXray yours", color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                Text(if (fa) "تنظیمات TVXray" else "Make TVXray yours", color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
                 Text(if (fa) "زبان، ظاهر و کنترل داده‌های محلی برنامه را مدیریت کن." else "Manage language, appearance and local app data.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             }
         }
         item { SettingsGroup(if (fa) "زبان برنامه" else "APP LANGUAGE") {
-            SettingsChoice(if (fa) "فارسی" else "Persian", preferences.language == AppLanguage.PERSIAN) { viewModel.setLanguage(AppLanguage.PERSIAN) }
-            SettingsChoice(if (fa) "انگلیسی" else "English", preferences.language == AppLanguage.ENGLISH) { viewModel.setLanguage(AppLanguage.ENGLISH) }
+            SettingsChoice(if (fa) "فارسی" else "Persian", preferences.language == AppLanguage.PERSIAN, onClick = { viewModel.setLanguage(AppLanguage.PERSIAN) }, isTelevision = isTelevision, focusRequester = settingsEntryFocusRequester.takeIf { tvSettingsInitialFocusEnabled(isTelevision) })
+            SettingsChoice(if (fa) "انگلیسی" else "English", preferences.language == AppLanguage.ENGLISH, onClick = { viewModel.setLanguage(AppLanguage.ENGLISH) }, isTelevision = isTelevision)
         } }
         item { SettingsGroup(if (fa) "ظاهر برنامه" else "APPEARANCE") {
-            SettingsChoice(if (fa) "تیره" else "Dark", preferences.themeMode == AppThemeMode.DARK) { viewModel.setTheme(AppThemeMode.DARK) }
-            SettingsChoice(if (fa) "روشن" else "Light", preferences.themeMode == AppThemeMode.LIGHT) { viewModel.setTheme(AppThemeMode.LIGHT) }
-            SettingsChoice(if (fa) "مطابق سیستم" else "Follow system", preferences.themeMode == AppThemeMode.SYSTEM) { viewModel.setTheme(AppThemeMode.SYSTEM) }
+            SettingsChoice(if (fa) "تیره" else "Dark", preferences.themeMode == AppThemeMode.DARK, onClick = { viewModel.setTheme(AppThemeMode.DARK) }, isTelevision = isTelevision)
+            SettingsChoice(if (fa) "روشن" else "Light", preferences.themeMode == AppThemeMode.LIGHT, onClick = { viewModel.setTheme(AppThemeMode.LIGHT) }, isTelevision = isTelevision)
+            SettingsChoice(if (fa) "مطابق سیستم" else "Follow system", preferences.themeMode == AppThemeMode.SYSTEM, onClick = { viewModel.setTheme(AppThemeMode.SYSTEM) }, isTelevision = isTelevision)
         } }
         item { SettingsGroup(if (fa) "اعلان‌ها و هشدارهای دستگاه" else "DEVICE NOTIFICATIONS & ALERTS") {
             Text(
                 if (fa) "اعلان وضعیت، آخرین اطلاعاتی را که هنگام بازبودن برنامه جمع‌آوری شده نمایش می‌دهد؛ پایش مخفی یا دائمی در پس‌زمینه انجام نمی‌شود."
-                else "The status notification shows the latest snapshot collected while the app is active. PhoneXray does not silently monitor in the background.",
+                else "The status notification shows the latest snapshot collected while the app is active. TVXray does not silently monitor in the background.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp
             )
@@ -2130,8 +2832,9 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
                     Text(if (fa) "اعلان وضعیت هوشمند" else "Smart status notification", fontWeight = FontWeight.SemiBold)
                     Text(if (fa) "نمایش درصد باتری، دما و رم" else "Battery, temperature and RAM snapshot", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 }
-                androidx.compose.material3.Switch(
+                SettingsRemoteSwitch(
                     checked = statusNotificationEnabled,
+                    isTelevision = isTelevision,
                     onCheckedChange = { enabled ->
                         if (enabled) enableNotification("status") else {
                             notificationManager.setStatusEnabled(false)
@@ -2145,8 +2848,9 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
                     Text(if (fa) "هشدارهای مهم دستگاه" else "Important device alerts", fontWeight = FontWeight.SemiBold)
                     Text(if (fa) "باتری کم، دمای بالای باتری و وضعیت حرارتی شدید" else "Low battery, high battery temperature and severe thermal status", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 }
-                androidx.compose.material3.Switch(
+                SettingsRemoteSwitch(
                     checked = deviceAlertsEnabled,
+                    isTelevision = isTelevision,
                     onCheckedChange = { enabled ->
                         if (enabled) enableNotification("alerts") else {
                             notificationManager.setAlertsEnabled(false)
@@ -2162,20 +2866,20 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
                 fontSize = 12.sp
             )
         } }
-        item { SettingsGroup(if (fa) "ویجت‌های صفحه اصلی" else "HOME SCREEN WIDGETS") {
+        if (!isTelevision) item { SettingsGroup(if (fa) "ویجت‌های صفحه اصلی" else "HOME SCREEN WIDGETS") {
             Text(
                 if (fa) "سه اندازهٔ کاربردی برای نمایش وضعیت دستگاه روی صفحهٔ اصلی. برای افزودن، یکی از گزینه‌ها را بزن و جای ویجت را در لانچر تأیید کن."
                 else "Three useful sizes for your home screen. Choose a widget and confirm its placement in your launcher.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp
             )
-            TextButton(onClick = { pinWidget(PhoneXraySmallWidgetProvider::class.java) }) {
+            SettingsRemoteActionButton(isTelevision = isTelevision, onClick = { pinWidget(PhoneXraySmallWidgetProvider::class.java) }) {
                 Text(if (fa) "افزودن ویجت کوچک" else "Add compact widget", color = MaterialTheme.colorScheme.primary)
             }
-            TextButton(onClick = { pinWidget(PhoneXrayMediumWidgetProvider::class.java) }) {
+            SettingsRemoteActionButton(isTelevision = isTelevision, onClick = { pinWidget(PhoneXrayMediumWidgetProvider::class.java) }) {
                 Text(if (fa) "افزودن ویجت متوسط" else "Add medium dashboard", color = MaterialTheme.colorScheme.primary)
             }
-            TextButton(onClick = { pinWidget(PhoneXrayLargeWidgetProvider::class.java) }) {
+            SettingsRemoteActionButton(isTelevision = isTelevision, onClick = { pinWidget(PhoneXrayLargeWidgetProvider::class.java) }) {
                 Text(if (fa) "افزودن داشبورد بزرگ" else "Add large dashboard", color = MaterialTheme.colorScheme.primary)
             }
             Text(
@@ -2192,13 +2896,13 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 14.sp
             )
-            TextButton(onClick = { showQuickGuide = true }) {
-                Text(if (fa) "راهنمای استفاده از برنامه" else "How to use PhoneXray", color = MaterialTheme.colorScheme.primary)
+            SettingsRemoteActionButton(isTelevision = isTelevision, onClick = { showQuickGuide = true }) {
+                Text(if (fa) "راهنمای استفاده از برنامه" else "How to use TVXray", color = MaterialTheme.colorScheme.primary)
             }
-            TextButton(onClick = { showPrivacyPolicy = true }) {
+            SettingsRemoteActionButton(isTelevision = isTelevision, onClick = { showPrivacyPolicy = true }) {
                 Text(if (fa) "سیاست کامل حریم خصوصی" else "Full privacy policy", color = MaterialTheme.colorScheme.primary)
             }
-            TextButton(onClick = {
+            SettingsRemoteActionButton(isTelevision = isTelevision, onClick = {
                 val deleted = context.cacheDir.resolve("reports").deleteRecursively()
                 cacheMessage = if (deleted) {
                     if (fa) "فایل‌های موقت گزارش حذف شدند." else "Temporary report files cleared."
@@ -2209,26 +2913,26 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
             cacheMessage?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
             Text(if (fa) "ارتباط با توسعه‌دهنده" else "Contact the developer", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
             Text(if (fa) "برای پرسش، پیشنهاد یا گزارش مشکل می‌توانی از راه‌های زیر استفاده کنی." else "For questions, suggestions, or issue reports, use either contact option below.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
-            TextButton(onClick = {
+            SettingsRemoteActionButton(isTelevision = isTelevision, onClick = {
                 context.startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:09932883293")))
             }) {
                 Text(if (fa) "تماس تلفنی: 09932883293" else "Phone: 09932883293", color = MaterialTheme.colorScheme.primary)
             }
-            TextButton(onClick = {
+            SettingsRemoteActionButton(isTelevision = isTelevision, onClick = {
                 context.startActivity(Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:sepehr2sodoury@gmail.com")))
             }) {
                 Text(if (fa) "ایمیل: sepehr2sodoury@gmail.com" else "Email: sepehr2sodoury@gmail.com", color = MaterialTheme.colorScheme.primary)
             }
-            TextButton(onClick = {
-                context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/sepehrirl/Phonexray")))
+            SettingsRemoteActionButton(isTelevision = isTelevision, onClick = {
+                context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/sepehrirl/TVXray")))
             }) {
                 Text(if (fa) "مخزن کد در گیت‌هاب" else "GitHub source repository", color = MaterialTheme.colorScheme.primary)
             }
         } }
         item { SettingsGroup(if (fa) "اشتراک‌گذاری اطلاعات با دستیار هوشمند" else "AI DEVICE DATA SHARING") {
             Text(
-                if (fa) "پس از تأیید اولیه، خلاصه ساختاریافته‌ای از اطلاعات فنی جمع‌آوری‌شده دستگاه، هر بار همراه پیام AI به سرور PhoneXray روی Cloudflare ارسال می‌شود. این کار اختیاری است و هر زمان می‌توانی خاموشش کنی."
-                else "After first-use approval, a limited technical device summary is sent by default with online assistant messages to the PhoneXray Cloudflare Worker. This is optional and can be disabled at any time.",
+                if (fa) "پس از تأیید اولیه، خلاصه ساختاریافته‌ای از اطلاعات فنی جمع‌آوری‌شده دستگاه، هر بار همراه پیام AI به سرور TVXray روی Cloudflare ارسال می‌شود. این کار اختیاری است و هر زمان می‌توانی خاموشش کنی."
+                else "After first-use approval, a limited technical device summary is sent by default with online assistant messages to the TVXray Cloudflare Worker. This is optional and can be disabled at any time.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 14.sp
             )
@@ -2246,8 +2950,9 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
                         fontSize = 12.sp
                     )
                 }
-                androidx.compose.material3.Switch(
+                SettingsRemoteSwitch(
                     checked = includeDeviceContext,
+                    isTelevision = isTelevision,
                     onCheckedChange = { enabled ->
                         if (enabled) showDeviceContextConsent = true else aiViewModel.setIncludeDiagnostics(false)
                     }
@@ -2255,7 +2960,7 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
             }
         } }
         item { SettingsGroup(if (fa) "درباره برنامه" else "ABOUT") {
-            Text("PhoneXray  •  v${com.sepehrirl.phonexray.BuildConfig.VERSION_NAME}", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+            Text("TVXray  •  v${com.sepehrirl.phonexray.BuildConfig.VERSION_NAME}", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
             Text(if (fa) "ابزار بررسی اطلاعاتی که اندروید از طریق APIهای عمومی ارائه می‌کند." else "A diagnostic explorer for information exposed through public Android APIs.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         } }
     }
@@ -2268,18 +2973,18 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
             title = { Text(if (fa) "اجازه ارسال خلاصه دستگاه" else "Allow device summary sharing") },
             text = {
                 Text(
-                    if (fa) "با فعال‌کردن این گزینه، خلاصه‌ای از مقادیر فنی موجود مانند سازنده و مدل، نسخه اندروید، پردازنده، RAM و حافظه، باتری، نمایشگر، سخت‌افزار، دوربین، شبکه و حسگرها همراه هر پیام به سرور PhoneXray روی Cloudflare ارسال می‌شود؛ فقط مقادیر در دسترس Android فرستاده می‌شوند و شناسه‌های یکتای ساخت حذف می‌شوند. این کار برای گفت‌وگو ضروری نیست و هر زمان می‌توانی خاموشش کنی."
-                    else "When enabled, a summary of available technical readings—manufacturer and model, Android version, processor, RAM and storage, battery, display, hardware, cameras, network, and sensors—is sent with each message to the PhoneXray Cloudflare Worker. Only values exposed by Android are included; unique build identifiers are excluded. Chat works without sharing, and you can disable it at any time."
+                    if (fa) "با فعال‌کردن این گزینه، خلاصه‌ای از مقادیر فنی موجود مانند سازنده و مدل، نسخه اندروید، پردازنده، RAM و حافظه، باتری، نمایشگر، سخت‌افزار، دوربین، شبکه و حسگرها همراه هر پیام به سرور TVXray روی Cloudflare ارسال می‌شود؛ فقط مقادیر در دسترس Android فرستاده می‌شوند و شناسه‌های یکتای ساخت حذف می‌شوند. این کار برای گفت‌وگو ضروری نیست و هر زمان می‌توانی خاموشش کنی."
+                    else "When enabled, a summary of available technical readings—manufacturer and model, Android version, processor, RAM and storage, battery, display, hardware, cameras, network, and sensors—is sent with each message to the TVXray Cloudflare Worker. Only values exposed by Android are included; unique build identifiers are excluded. Chat works without sharing, and you can disable it at any time."
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
+                SettingsRemoteActionButton(isTelevision = isTelevision, onClick = {
                     aiViewModel.resolveDeviceConsent(true)
                     showDeviceContextConsent = false
                 }) { Text(if (fa) "اجازه می‌دهم" else "Allow") }
             },
             dismissButton = {
-                TextButton(onClick = {
+                SettingsRemoteActionButton(isTelevision = isTelevision, onClick = {
                     aiViewModel.setIncludeDiagnostics(false)
                     showDeviceContextConsent = false
                 }) { Text(if (fa) "فعلاً نه" else "Not now") }
@@ -2297,21 +3002,21 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
 @Composable
 private fun QuickGuideDialog(isPersian: Boolean, onDismiss: () -> Unit) {
     val guide = if (isPersian) """
-راهنمای سریع PhoneXray
+راهنمای سریع TVXray
 
 ۱. صفحه خانه: نمای کلی دستگاه و وضعیت‌های اصلی را ببین.
 ۲. ابزارها: گزارش تشخیصی، حسگرها، اطلاعات سیستم و آزمایش‌های سخت‌افزاری را باز کن.
 ۳. گزارش‌ها: گزارش را ذخیره کن، از تاریخچه ببین یا در صورت نیاز PDF بگیر.
-۴. دستیار هوشمند: برای پرسش درباره گوشی و اندروید به اینترنت وصل شو. پیام‌های ارسالی برای پاسخ‌گویی به سرور PhoneXray روی Cloudflare فرستاده می‌شوند.
+۴. دستیار هوشمند: برای پرسش درباره تلویزیون و Android TV به اینترنت وصل شو. پیام‌های ارسالی برای پاسخ‌گویی به سرور TVXray روی Cloudflare فرستاده می‌شوند.
 ۵. پس از تأیید اولیه، ارسال خلاصه‌ای از مقادیر فنی موجود دستگاه به‌طور پیش‌فرض روشن است؛ این خلاصه می‌تواند شامل سازنده و مدل، نسخه اندروید، پردازنده، RAM و فضای ذخیره‌سازی، وضعیت باتری و دما، مشخصات نمایشگر، قابلیت‌های سخت‌افزاری، دوربین‌ها، قدرت سیگنال Wi‑Fi و نام حسگرهای شناسایی‌شده باشد. فقط مقادیری که Android ارائه می‌کند ارسال می‌شوند؛ شناسه‌های یکتای ساخت مانند Build fingerprint و Bootloader، مخاطبین، پیام‌ها، تماس‌ها، مکان، برنامه‌های نصب‌شده و فایل‌های خصوصی ارسال نمی‌شوند. هر زمان می‌توانی اشتراک‌گذاری را در تنظیمات یا صفحه AI خاموش کنی.
 ۶. اعلان‌ها و ویجت‌ها: اعلان وضعیت و هشدارها را در تنظیمات فعال کن. از همان بخش می‌توانی ویجت کوچک، متوسط یا داشبورد بزرگ را مستقیماً به صفحه اصلی اضافه کنی. ویجت‌ها اطلاعات آخرین بررسی را نشان می‌دهند و تازه‌سازی دستی دارند؛ پایش دائمی پس‌زمینه ندارند.
 """ .trimIndent() else """
-PhoneXray quick guide
+TVXray quick guide
 
 1. Home: review the device overview and key status information.
 2. Tools: open diagnostic reports, sensors, system information, and hardware tests.
 3. Reports: save a report, view it in history, or export a PDF when needed.
-4. AI assistant: connect to the internet to ask about your phone and Android. Submitted messages are sent to the PhoneXray Cloudflare Worker for a reply.
+4. AI assistant: connect to the internet to ask about your TV and Android TV. Submitted messages are sent to the TVXray Cloudflare Worker for a reply.
 5. After first-use approval, sharing a limited technical device summary is on by default; you can turn it off in Settings or on the AI screen.
 6. Notifications and widgets: enable status notifications and alerts in Settings. Add the compact, medium, or large dashboard widget directly from the same screen. Widgets show the latest snapshot and support manual refresh; they do not continuously monitor in the background.
 """ .trimIndent()
@@ -2334,11 +3039,11 @@ PhoneXray quick guide
 @Composable
 private fun PrivacyPolicyDialog(isPersian: Boolean, onDismiss: () -> Unit) {
     val policyText = if (isPersian) """
-سیاست حریم خصوصی PhoneXray
+سیاست حریم خصوصی TVXray
 آخرین به‌روزرسانی: ۲۰ دسامبر ۲۰۲۶
 
 ۱. خلاصه
-PhoneXray یک ابزار تشخیصی است که اطلاعات عمومی دستگاه را به‌صورت محلی نمایش می‌دهد و یک دستیار هوشمند آنلاین اختیاری دارد. قابلیت‌های تشخیصی معمولی به حساب کاربری نیاز ندارند؛ استفاده از دستیار AI به اینترنت وابسته است.
+TVXray یک ابزار تشخیصی است که اطلاعات عمومی دستگاه را به‌صورت محلی نمایش می‌دهد و یک دستیار هوشمند آنلاین اختیاری دارد. قابلیت‌های تشخیصی معمولی به حساب کاربری نیاز ندارند؛ استفاده از دستیار AI به اینترنت وابسته است.
 
 ۲. اطلاعاتی که روی دستگاه پردازش می‌شوند
 بسته به قابلیت‌هایی که باز می‌کنید، برنامه ممکن است اطلاعات فنی دستگاه مانند سازنده و مدل، نسخه اندروید، حافظه، فضای ذخیره‌سازی، مشخصات نمایشگر، وضعیت باتری، وضعیت حرارتی عمومی، اطلاعات ساخت سیستم، قابلیت‌های اعلام‌شده سخت‌افزار و فهرست حسگرهای قابل مشاهده را بخواند.
@@ -2356,13 +3061,13 @@ PhoneXray یک ابزار تشخیصی است که اطلاعات عمومی د�
 برای بررسی اتصال و استفاده از دستیار هوشمند، برنامه از اینترنت و وضعیت اتصال شبکه استفاده می‌کند. اگر اعلان‌ها را در تنظیمات فعال کنید، مجوز اعلان اندروید درخواست می‌شود. ردکردن این مجوز مانع استفاده از سایر قابلیت‌های برنامه نیست. به مخاطبین، پیامک‌ها، تماس‌ها، موقعیت مکانی، دوربین، میکروفون، گذرواژه‌ها یا فایل‌های خصوصی سایر برنامه‌ها دسترسی نمی‌گیرد. داده‌های محدود یا پشتیبانی‌نشده به‌عنوان ناموجود یا محدود نمایش داده می‌شوند و حدس زده نمی‌شوند.
 
 ۶. تبلیغات، تحلیل‌گر و ردیابی
-نسخه فعلی تبلیغات، حساب کاربری یا ردیابی تبلیغاتی ندارد. برای دریافت پاسخ AI، حداکثر ۱۲ پیام اخیر گفت‌وگوی جاری همراه هر درخواست به سرور PhoneXray روی Cloudflare Workers AI فرستاده می‌شود. گفت‌وگوی جاری فقط در حافظه موقت برنامه نگهداری می‌شود؛ تاریخچه دائمی ساخته نمی‌شود و با شروع گفت‌وگوی جدید یا پایان فرایند برنامه پاک می‌شود. Worker مکالمه‌ها را در پایگاه داده ذخیره نمی‌کند و متن پیام‌ها را در گزارش‌های برنامه ثبت نمی‌کند. برای محدودسازی تعداد درخواست‌ها، Worker نشانی IP ارائه‌شده در سرآیند درخواست را به‌صورت موقت در حافظه خود به‌عنوان کلید محدودکننده استفاده می‌کند؛ این کلید در پایگاه داده برنامه ذخیره نمی‌شود. پس از تأیید اولیه شما، خلاصه‌ای ساختاریافته از مقادیر فنی موجود دستگاه به‌طور پیش‌فرض همراه درخواست‌های AI ارسال می‌شود. این خلاصه می‌تواند شامل سازنده و مدل، نسخه اندروید، پردازنده، RAM و فضای ذخیره‌سازی، وضعیت باتری و دما، مشخصات نمایشگر، قابلیت‌های سخت‌افزاری، دوربین‌ها، قدرت سیگنال Wi‑Fi و نام حسگرهای شناسایی‌شده باشد؛ فقط مقادیری که Android ارائه می‌کند ارسال می‌شوند. شناسه‌های یکتای ساخت مانند Build fingerprint و Bootloader، مخاطبین، پیام‌ها، تماس‌ها، موقعیت مکانی، برنامه‌های نصب‌شده و فایل‌های شخصی ارسال نمی‌شوند. می‌توانید این گزینه را هر زمان از تنظیمات یا صفحه AI خاموش کنید؛ در صورت ردکردن درخواست اولیه نیز خلاصه دستگاه ارسال نخواهد شد. Cloudflare نیز ممکن است فراداده‌های شبکه را طبق شرایط و سیاست‌های سرویس خود پردازش کند.
+نسخه فعلی تبلیغات، حساب کاربری یا ردیابی تبلیغاتی ندارد. برای دریافت پاسخ AI، حداکثر ۱۲ پیام اخیر گفت‌وگوی جاری همراه هر درخواست به سرور TVXray روی Cloudflare Workers AI فرستاده می‌شود. گفت‌وگوی جاری فقط در حافظه موقت برنامه نگهداری می‌شود؛ تاریخچه دائمی ساخته نمی‌شود و با شروع گفت‌وگوی جدید یا پایان فرایند برنامه پاک می‌شود. Worker مکالمه‌ها را در پایگاه داده ذخیره نمی‌کند و متن پیام‌ها را در گزارش‌های برنامه ثبت نمی‌کند. برای محدودسازی تعداد درخواست‌ها، Worker نشانی IP ارائه‌شده در سرآیند درخواست را به‌صورت موقت در حافظه خود به‌عنوان کلید محدودکننده استفاده می‌کند؛ این کلید در پایگاه داده برنامه ذخیره نمی‌شود. پس از تأیید اولیه شما، خلاصه‌ای ساختاریافته از مقادیر فنی موجود دستگاه به‌طور پیش‌فرض همراه درخواست‌های AI ارسال می‌شود. این خلاصه می‌تواند شامل سازنده و مدل، نسخه اندروید، پردازنده، RAM و فضای ذخیره‌سازی، وضعیت باتری و دما، مشخصات نمایشگر، قابلیت‌های سخت‌افزاری، دوربین‌ها، قدرت سیگنال Wi‑Fi و نام حسگرهای شناسایی‌شده باشد؛ فقط مقادیری که Android ارائه می‌کند ارسال می‌شوند. شناسه‌های یکتای ساخت مانند Build fingerprint و Bootloader، مخاطبین، پیام‌ها، تماس‌ها، موقعیت مکانی، برنامه‌های نصب‌شده و فایل‌های شخصی ارسال نمی‌شوند. می‌توانید این گزینه را هر زمان از تنظیمات یا صفحه AI خاموش کنید؛ در صورت ردکردن درخواست اولیه نیز خلاصه دستگاه ارسال نخواهد شد. Cloudflare نیز ممکن است فراداده‌های شبکه را طبق شرایط و سیاست‌های سرویس خود پردازش کند.
 
 ۷. نگهداری و حذف
 گزارش‌های ذخیره‌شده تا زمانی که آن‌ها را از بخش تاریخچه حذف کنید روی دستگاه باقی می‌مانند. فایل‌های PDF موقت را می‌توانید از همین صفحه تنظیمات پاک کنید. حذف برنامه نیز داده‌های خصوصی محلی آن را طبق رفتار استاندارد Android حذف می‌کند؛ فایل‌هایی که قبلاً با برنامه دیگری به اشتراک گذاشته‌اید تابع سیاست همان برنامه هستند.
 
 ۸. کودکان و نوجوانان
-PhoneXray اطلاعات شخصی کاربران را برای ایجاد حساب یا تبلیغات درخواست نمی‌کند. استفاده از قابلیت اشتراک‌گذاری گزارش باید با آگاهی از محتوای فایل و مقصد انجام شود.
+TVXray اطلاعات شخصی کاربران را برای ایجاد حساب یا تبلیغات درخواست نمی‌کند. استفاده از قابلیت اشتراک‌گذاری گزارش باید با آگاهی از محتوای فایل و مقصد انجام شود.
 
 ۹. تغییرات سیاست
 در صورت تغییر اساسی در نحوه پردازش داده‌ها، این متن و تاریخ به‌روزرسانی آن اصلاح خواهد شد.
@@ -2370,11 +3075,11 @@ PhoneXray اطلاعات شخصی کاربران را برای ایجاد حسا
 ۱۰. پشتیبانی
 برای پرسش یا گزارش مشکل می‌توانید با شماره 09932883293 تماس بگیرید یا به sepehr2sodoury@gmail.com ایمیل بزنید.
 """.trimIndent() else """
-PhoneXray Privacy Policy
+TVXray Privacy Policy
 Last updated: December 20, 2026
 
 1. Overview
-PhoneXray is a diagnostic utility that displays public device information locally and includes an optional online AI assistant. Core diagnostics do not require an account; the AI assistant requires an internet connection.
+TVXray is a diagnostic utility that displays public device information locally and includes an optional online AI assistant. Core diagnostics do not require an account; the AI assistant requires an internet connection.
 
 2. Information processed on your device
 Depending on the screens you open, the app may read technical device information such as manufacturer and model, Android version, memory, storage, display specifications, battery state, public thermal status, system build information, Android-declared hardware capabilities, and the sensors exposed by the device.
@@ -2392,13 +3097,13 @@ If you choose Export and share PDF, Android opens the system share sheet. The fi
 The app uses internet and network-state access for connectivity checks and its online AI assistant. If you enable notifications in Settings, Android's notification permission is requested; declining it does not block other app features. The app does not access contacts, SMS, call logs, location, camera, microphone, passwords, or private files belonging to other apps. Restricted or unsupported readings are labelled accordingly rather than guessed.
 
 6. Ads, analytics, and tracking
-The current version has no ads, account system, or advertising-ID tracking. Up to the 12 most recent messages in the current chat are sent with each AI request to the PhoneXray Cloudflare Worker. The current chat is held only in the app's temporary memory; no persistent chat history is created, and it is cleared when you start a new chat or the app process ends. The Worker does not store conversations in the app database or log prompt contents in application logs. To rate-limit requests, the Worker temporarily uses the request IP supplied in a request header as an in-memory limiter key; this key is not stored in the app database. After you approve the first-use prompt, a structured summary of available technical device readings is sent by default with AI requests. It may include manufacturer and model, Android version, processor, RAM and storage, battery and thermal state, display specifications, hardware capabilities, cameras, Wi-Fi signal strength, and detected sensor names; only values exposed by Android are included. Unique build identifiers such as Build fingerprint and Bootloader, contacts, messages, calls, location, installed apps, and private files are not sent. You can turn this option off at any time in Settings or on the AI screen. If you decline the first-use prompt, no device summary is sent. Cloudflare may also process network metadata under its applicable service terms and policies.
+The current version has no ads, account system, or advertising-ID tracking. Up to the 12 most recent messages in the current chat are sent with each AI request to the TVXray Cloudflare Worker. The current chat is held only in the app's temporary memory; no persistent chat history is created, and it is cleared when you start a new chat or the app process ends. The Worker does not store conversations in the app database or log prompt contents in application logs. To rate-limit requests, the Worker temporarily uses the request IP supplied in a request header as an in-memory limiter key; this key is not stored in the app database. After you approve the first-use prompt, a structured summary of available technical device readings is sent by default with AI requests. It may include manufacturer and model, Android version, processor, RAM and storage, battery and thermal state, display specifications, hardware capabilities, cameras, Wi-Fi signal strength, and detected sensor names; only values exposed by Android are included. Unique build identifiers such as Build fingerprint and Bootloader, contacts, messages, calls, location, installed apps, and private files are not sent. You can turn this option off at any time in Settings or on the AI screen. If you decline the first-use prompt, no device summary is sent. Cloudflare may also process network metadata under its applicable service terms and policies.
 
 7. Retention and deletion
 Saved reports remain on this device until you delete them from report history. Temporary PDF files can be cleared from this Settings screen. Uninstalling the app removes its private local data according to standard Android behavior; files previously shared with another app are governed by that app's policies.
 
 8. Children and teens
-PhoneXray does not request personal information to create an account or serve ads. Report sharing should be done with awareness of the file contents and selected destination.
+TVXray does not request personal information to create an account or serve ads. Report sharing should be done with awareness of the file contents and selected destination.
 
 9. Policy changes
 If data practices materially change, this policy and its update date will be revised.

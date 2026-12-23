@@ -1,28 +1,35 @@
-# PhoneXray Engineering and UI Rules
+# TVXray Engineering and UI Rules
 
 ## Project facts
-- Native Android app: Kotlin + Jetpack Compose + Material 3.
-- Package: com.sepehrirl.phonexray.
-- Current build uses Compose BOM 2025.02.00, compileSdk/targetSdk 35, minSdk 26, JDK 17.
-- Architecture is MVVM with StateFlow/Coroutines and offline-first local storage.
-- Navigation currently uses androidx.navigation:navigation-compose 2.8.8 (Navigation Compose 2); do not migrate to Navigation 3 as part of ordinary UI work.
-- Preserve the app's Persian-first localization, RTL behavior, English option, and system-following theme default.
-- Keep the existing green/black PhoneXray brand identity unless a deliberate redesign is approved.
+- TVXray is the television sibling in the Xray product family.
+- First native target: Android TV and Google TV, using Kotlin + Jetpack Compose + Material 3.
+- Android application ID: com.sepehrirl.tvxray. The inherited Kotlin namespace is temporarily retained as com.sepehrirl.phonexray during the migration.
+- Current build uses Compose BOM 2025.02.00, compileSdk/targetSdk 35, minSdk 26, and JDK 17.
+- Preserve Persian-first localization, RTL behavior, English option, and system-following theme default.
+- Keep the Xray green/black visual identity.
+
+## TV interaction requirements
+- Every interactive control must be reachable and activatable with a standard TV remote (D-pad, Select/Enter, and Back).
+- Focus must always be visible with a high-contrast treatment; do not rely on hover or touch feedback.
+- Keep logical focus order and use focus groups for navigation regions where helpful.
+- Use large, readable typography and generous spacing for 10-foot viewing; avoid phone-sized dense layouts.
+- Keep primary actions within comfortable safe areas and avoid placing essential controls at screen edges.
+- Support 16:9 layouts first, while remaining usable at other TV aspect ratios and densities.
+- Text entry must work with an on-screen TV keyboard; avoid flows that require touch gestures.
+- Hide or replace phone-only affordances (home-screen widgets, touch gestures, sensor interactions) when unavailable on a TV.
 
 ## UI quality bar
 - Prefer native Material 3 components and coherent design tokens over one-off styling.
-- Use Material 3 Expressive patterns only when supported by the project's pinned dependencies; do not upgrade Compose/Gradle/Kotlin just to use a new component.
-- Design for compact phones first, then verify larger windows and font scaling.
+- Keep composables stateless where practical, hoist state, and use lifecycle-aware Flow collection.
 - Support RTL and long Persian labels in every new screen.
 - Provide loading, empty, unavailable, restricted, and error states where relevant.
-- Maintain 48dp minimum interactive targets, meaningful accessibility semantics, and sufficient contrast.
-- Animations must be purposeful, short, interruptible, and respectful of reduced-motion preferences; avoid decorative perpetual motion.
-- Avoid generic dashboard grids, excessive rounded cards, unnecessary gradients, and visual clutter.
-- Do not invent hardware readings or hide unavailable states behind fake values.
+- Do not invent hardware readings. Android TV devices and external TV panels expose different capabilities; label unsupported measurements clearly.
+- Animations must be purposeful, short, interruptible, and respectful of reduced-motion preferences.
 
 ## Safety and compatibility
 - Do not add Android permissions, network services, analytics, trackers, or third-party UI dependencies without explicit review and justification.
-- Do not change application behavior while performing a visual-only redesign.
-- Keep existing tests and add Compose/UI tests for behavior changed by UI work.
-- Before claiming completion, run the available unit tests, lint, and release build workflows. A CI pass does not replace physical-device visual testing.
-- Read relevant skills under .github/skills/ before UI changes.
+- Keep the PhoneXray repository and its pending Myket release untouched.
+- Keep TVXray changes in feature branches and use pull requests.
+- Keep existing tests and add unit/Compose UI tests for behavior changed by UI work.
+- Before claiming completion, run unit tests, lint, and release/debug build workflows. A CI pass does not replace physical Android TV remote testing.
+- Samsung Tizen and LG webOS are separate platform targets; do not claim the Android APK runs on them.

@@ -68,4 +68,26 @@ class PhoneXrayNavigationTest {
             assertFalse(isFloatingNavigationItemSelected(destination, 4))
         }
     }
+
+    @Test
+    fun tvNavigationMapsEveryScreenToItsPrimaryDestination() {
+        assertEquals(0, tvNavigationDestinationForTab(0))
+        assertEquals(10, tvNavigationDestinationForTab(10))
+        assertEquals(11, tvNavigationDestinationForTab(11))
+        listOf(1, 2, 3, 4, 5, 6, 7, 8, 9).forEach { tab ->
+            assertEquals(4, tvNavigationDestinationForTab(tab))
+        }
+    }
+    @Test
+    fun tvNavigationFocusReturnsToTheSelectedPrimaryDestination() {
+        assertEquals(0, tvNavigationFocusTargetForTab(0))
+        assertEquals(10, tvNavigationFocusTargetForTab(10))
+        assertEquals(11, tvNavigationFocusTargetForTab(11))
+        listOf(1, 2, 3, 4, 5, 6, 7, 8, 9).forEach { tab ->
+            assertEquals(4, tvNavigationFocusTargetForTab(tab))
+        }
+        assertEquals(4, tvNavigationFocusTargetForTab(0, toolsCollapsedWithoutNavigation = true))
+        assertEquals(4, tvNavigationFocusTargetForTab(10, toolsCollapsedWithoutNavigation = true))
+    }
+
 }
