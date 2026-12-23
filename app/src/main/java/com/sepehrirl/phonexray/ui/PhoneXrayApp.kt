@@ -2608,7 +2608,7 @@ private fun SettingsChoice(
                 role = Role.RadioButton,
                 onClick = onClick
             )
-            .heightIn(min = if (isTelevision) 64.dp else 48.dp)
+            .heightIn(min = tvSettingsChoiceMinimumHeightDp(isTelevision).dp)
             .padding(horizontal = 8.dp, vertical = if (isTelevision) 10.dp else 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
