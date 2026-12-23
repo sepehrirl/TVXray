@@ -1,8 +1,8 @@
-# PhoneXray
+# TVXray
 
-**Know your phone. Down to its core.**
+**Know your TV. Down to its core.**
 
-PhoneXray is a native Android device diagnostics app built with Kotlin and Jetpack Compose. Its core diagnostics are designed to work offline, without root access or an account. The optional AI assistant requires an internet connection.
+TVXray is the Android TV / Google TV sibling in the Xray product family. This repository began as an exact PhoneXray experimental snapshot and is being adapted for television hardware, large-screen viewing, and remote-first navigation. The Android TV build is the first platform target; Samsung Tizen and LG webOS require separate platform implementations.
 
 ## Project status
 
