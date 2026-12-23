@@ -682,7 +682,6 @@ private fun ExpandedToolsMenu(
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.64f), shape)
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), shape)
                 .padding(10.dp)
-                .focusGroup()
                 .focusProperties {
                     exit = { direction ->
                         if (isTelevision && tvToolsMenuShouldReturnToRailOnExit(direction, layoutDirection)) {
@@ -691,7 +690,8 @@ private fun ExpandedToolsMenu(
                             FocusRequester.Cancel
                         }
                     }
-                },
+                }
+                .focusGroup(),
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Text(
