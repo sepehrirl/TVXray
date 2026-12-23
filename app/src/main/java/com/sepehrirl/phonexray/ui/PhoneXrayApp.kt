@@ -644,6 +644,9 @@ private fun ExpandedToolsMenu(
  ) {
     val layoutDirection = LocalLayoutDirection.current
     val firstToolFocusRequester = remember { FocusRequester() }
+    val toolFocusRequesters = remember {
+        listOf(firstToolFocusRequester, FocusRequester(), FocusRequester(), FocusRequester())
+    }
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
@@ -706,12 +709,46 @@ private fun ExpandedToolsMenu(
                 Icons.Default.Memory,
                 if (isPersian) "آزمایشگاه حسگرها" else "Sensor lab",
                 onNavigate = { onNavigate(1) },
-                focusRequester = firstToolFocusRequester,
+                focusRequester = toolFocusRequesters[0],
+                upFocusRequester = tvToolsMenuNextFocusIndex(0, androidx.compose.ui.focus.FocusDirection.Up, toolFocusRequesters.size)
+                    ?.let(toolFocusRequesters::get),
+                downFocusRequester = tvToolsMenuNextFocusIndex(0, androidx.compose.ui.focus.FocusDirection.Down, toolFocusRequesters.size)
+                    ?.let(toolFocusRequesters::get),
                 isTelevision = isTelevision
             )
-            NavigationMenuItem(Icons.Default.Tv, if (isPersian) "مشخصات نمایشگر" else "Display", onNavigate = { onNavigate(2) }, isTelevision = isTelevision)
-            NavigationMenuItem(Icons.Default.BatteryChargingFull, if (isPersian) "باتری و دما" else "Battery & thermal", onNavigate = { onNavigate(3) }, isTelevision = isTelevision)
-            NavigationMenuItem(Icons.Default.MoreHoriz, if (isPersian) "ابزارهای بیشتر" else "More tools", onNavigate = { onNavigate(4) }, isTelevision = isTelevision)
+            NavigationMenuItem(
+                Icons.Default.Tv,
+                if (isPersian) "مشخصات نمایشگر" else "Display",
+                onNavigate = { onNavigate(2) },
+                focusRequester = toolFocusRequesters[1],
+                upFocusRequester = tvToolsMenuNextFocusIndex(1, androidx.compose.ui.focus.FocusDirection.Up, toolFocusRequesters.size)
+                    ?.let(toolFocusRequesters::get),
+                downFocusRequester = tvToolsMenuNextFocusIndex(1, androidx.compose.ui.focus.FocusDirection.Down, toolFocusRequesters.size)
+                    ?.let(toolFocusRequesters::get),
+                isTelevision = isTelevision
+            )
+            NavigationMenuItem(
+                Icons.Default.BatteryChargingFull,
+                if (isPersian) "باتری و دما" else "Battery & thermal",
+                onNavigate = { onNavigate(3) },
+                focusRequester = toolFocusRequesters[2],
+                upFocusRequester = tvToolsMenuNextFocusIndex(2, androidx.compose.ui.focus.FocusDirection.Up, toolFocusRequesters.size)
+                    ?.let(toolFocusRequesters::get),
+                downFocusRequester = tvToolsMenuNextFocusIndex(2, androidx.compose.ui.focus.FocusDirection.Down, toolFocusRequesters.size)
+                    ?.let(toolFocusRequesters::get),
+                isTelevision = isTelevision
+            )
+            NavigationMenuItem(
+                Icons.Default.MoreHoriz,
+                if (isPersian) "ابزارهای بیشتر" else "More tools",
+                onNavigate = { onNavigate(4) },
+                focusRequester = toolFocusRequesters[3],
+                upFocusRequester = tvToolsMenuNextFocusIndex(3, androidx.compose.ui.focus.FocusDirection.Up, toolFocusRequesters.size)
+                    ?.let(toolFocusRequesters::get),
+                downFocusRequester = tvToolsMenuNextFocusIndex(3, androidx.compose.ui.focus.FocusDirection.Down, toolFocusRequesters.size)
+                    ?.let(toolFocusRequesters::get),
+                isTelevision = isTelevision
+            )
         }
     }
 }
@@ -722,6 +759,8 @@ private fun NavigationMenuItem(
     label: String,
     onNavigate: () -> Unit,
     focusRequester: FocusRequester? = null,
+    upFocusRequester: FocusRequester? = null,
+    downFocusRequester: FocusRequester? = null,
     isTelevision: Boolean = false
 ) {
     var isFocused by remember { mutableStateOf(false) }
@@ -731,6 +770,12 @@ private fun NavigationMenuItem(
             .fillMaxWidth()
             .onFocusChanged { isFocused = it.isFocused }
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+            .focusProperties {
+                if (isTelevision) {
+                    up = upFocusRequester ?: FocusRequester.Cancel
+                    down = downFocusRequester ?: FocusRequester.Cancel
+                }
+            }
             .clip(shape)
             .clickable(onClick = onNavigate)
             .border(
