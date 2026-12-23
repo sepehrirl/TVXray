@@ -5,6 +5,9 @@ import android.os.Build
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,8 +73,12 @@ fun DeviceHealthScreen(
     viewModel: DeviceHealthViewModel,
     isPersian: Boolean,
     onAnalyzeWithAi: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isTelevision: Boolean = false
 ) {
+    var exportFocused by remember { mutableStateOf(false) }
+    var aiFocused by remember { mutableStateOf(false) }
+    var assessFocused by remember { mutableStateOf(false) }
     val assessment by viewModel.assessment.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
     val isScanning by viewModel.isScanning.collectAsStateWithLifecycle()
@@ -152,9 +159,12 @@ fun DeviceHealthScreen(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            start = 18.dp, top = 18.dp, end = 18.dp, bottom = 116.dp
+            start = if (isTelevision) tvDisplayHorizontalPaddingDp(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp).dp else 18.dp,
+            top = if (isTelevision) 28.dp else 18.dp,
+            end = if (isTelevision) tvDisplayHorizontalPaddingDp(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp).dp else 18.dp,
+            bottom = tvSecondaryPageBottomPaddingDp(isTelevision).dp
         ),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(if (isTelevision) 18.dp else 14.dp)
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -215,7 +225,9 @@ fun DeviceHealthScreen(
                         }
                     },
                     enabled = !isExporting,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = healthActionFocusModifier(isTelevision, exportFocused)
+                        .fillMaxWidth()
+                        .onFocusChanged { exportFocused = it.isFocused }
                 ) {
                     Text(if (isExporting) {
                         if (isPersian) "در حال ساخت PDF…" else "Creating PDF…"
@@ -233,7 +245,8 @@ fun DeviceHealthScreen(
             item {
                 Button(
                     onClick = onAnalyzeWithAi,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = healthActionFocusModifier(isTelevision, aiFocused).fillMaxWidth()
+                        .onFocusChanged { aiFocused = it.isFocused },
                     shape = RoundedCornerShape(18.dp)
                 ) {
                     Icon(Icons.Default.AutoAwesome, contentDescription = null)
@@ -253,7 +266,8 @@ fun DeviceHealthScreen(
             Button(
                 onClick = viewModel::runAssessment,
                 enabled = !isScanning && !isRunningSensorTest,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = healthActionFocusModifier(isTelevision, assessFocused).fillMaxWidth()
+                    .onFocusChanged { assessFocused = it.isFocused },
                 shape = RoundedCornerShape(18.dp)
             ) {
                 if (isScanning) {
@@ -304,6 +318,7 @@ fun DeviceHealthScreen(
             items(categories, key = { it.category.name }) { result ->
                 HealthCategoryCard(
                     result = result,
+                    isTelevision = isTelevision,
                     isPersian = isPersian,
                     isBusy = isScanning || isRunningSensorTest,
                     isRunningSensorTest = isRunningSensorTest,
@@ -346,7 +361,7 @@ fun DeviceHealthScreen(
             }
         } else {
             items(history, key = { it.id }) { saved ->
-                HealthHistoryCard(saved, isPersian, onDelete = { viewModel.deleteHistory(saved.id) })
+                HealthHistoryCard(saved, isPersian, isTelevision, onDelete = { viewModel.deleteHistory(saved.id) })
             }
         }
 
@@ -438,6 +453,7 @@ private fun HealthCategoryCard(
     isPersian: Boolean,
     isBusy: Boolean,
     isRunningSensorTest: Boolean,
+    isTelevision: Boolean,
     onRunSensorTest: () -> Unit,
     onOpenDisplayTest: () -> Unit
 ) {
@@ -522,6 +538,7 @@ private fun EmptyHealthCard(isPersian: Boolean) {
 private fun HealthHistoryCard(
     saved: SavedHealthAssessment,
     isPersian: Boolean,
+    isTelevision: Boolean,
     onDelete: () -> Unit
 ) {
     Card(
