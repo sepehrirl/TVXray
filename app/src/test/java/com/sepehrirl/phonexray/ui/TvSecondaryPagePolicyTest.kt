@@ -84,4 +84,18 @@ class TvSecondaryPagePolicyTest {
         assertEquals(48, tvSensorActionMinimumHeightDp(false))
         assertEquals(64, tvSensorActionMinimumHeightDp(true))
     }
+    @Test
+    fun batteryReadingsShowTvFocusAndUseRemoteSizedTargets() {
+        assertEquals(0, tvBatteryReadingFocusBorderWidthDp(false, true))
+        assertEquals(0, tvBatteryReadingFocusBorderWidthDp(true, false))
+        assertEquals(3, tvBatteryReadingFocusBorderWidthDp(true, true))
+        assertEquals(48, tvBatteryReadingMinimumHeightDp(false))
+        assertEquals(80, tvBatteryReadingMinimumHeightDp(true))
+    }
+
+    @Test
+    fun batteryOverviewUsesTvComfortablePaddingWithoutChangingPhoneLayout() {
+        assertEquals(20, tvBatteryOverviewPaddingDp(false))
+        assertEquals(28, tvBatteryOverviewPaddingDp(true))
+    }
 }
