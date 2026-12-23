@@ -17,3 +17,15 @@ internal fun tvReportActionFocusBorderWidthDp(isTelevision: Boolean, isFocused: 
 
 internal fun tvReportActionMinimumHeightDp(isTelevision: Boolean): Int =
     if (isTelevision) 72 else 48
+
+internal fun tvDeviceDetailsTabFocusBorderWidthDp(isTelevision: Boolean, isFocused: Boolean): Int =
+    if (isTelevision && isFocused) 3 else 0
+
+internal fun tvDeviceDetailsTabMinimumHeightDp(isTelevision: Boolean): Int =
+    if (isTelevision) 72 else 48
+
+internal fun tvBenchmarkActionFocusBorderWidthDp(isTelevision: Boolean, isFocused: Boolean): Int =
+    if (isTelevision && isFocused) 3 else 0
+
+internal fun tvBenchmarkActionMinimumHeightDp(isTelevision: Boolean): Int =
+    if (isTelevision) 72 else 48
