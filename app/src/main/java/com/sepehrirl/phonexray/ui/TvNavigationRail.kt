@@ -50,8 +50,10 @@ internal fun tvNavigationDestinationForTab(tab: Int): Int = when (tab) {
     else -> 0
 }
 
-internal fun tvNavigationFocusTargetForTab(tab: Int): Int =
-    tvNavigationDestinationForTab(tab)
+internal fun tvNavigationFocusTargetForTab(
+    tab: Int,
+    toolsCollapsedWithoutNavigation: Boolean = false
+): Int = if (toolsCollapsedWithoutNavigation) 4 else tvNavigationDestinationForTab(tab)
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -75,9 +77,27 @@ internal fun TvNavigationRail(
         4 -> toolsFocusRequester
         else -> homeFocusRequester
     }
+    var previousSelectedTab by remember { mutableStateOf(selectedTab) }
+    var previousToolsExpanded by remember { mutableStateOf(false) }
 
     LaunchedEffect(selectedTab, toolsExpanded) {
-        if (!toolsExpanded) selectedFocusRequester.requestFocus()
+        if (!toolsExpanded) {
+            val dismissedToolsWithoutNavigation =
+                previousToolsExpanded && previousSelectedTab == selectedTab
+            val focusTarget = tvNavigationFocusTargetForTab(
+                selectedTab,
+                toolsCollapsedWithoutNavigation = dismissedToolsWithoutNavigation
+            )
+            val requester = when (focusTarget) {
+                10 -> aiFocusRequester
+                11 -> healthFocusRequester
+                4 -> toolsFocusRequester
+                else -> homeFocusRequester
+            }
+            requester.requestFocus()
+        }
+        previousSelectedTab = selectedTab
+        previousToolsExpanded = toolsExpanded
     }
 
     Surface(
