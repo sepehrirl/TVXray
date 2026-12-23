@@ -1844,8 +1844,8 @@ private fun TvDashboard(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = 40.dp,
-                end = 40.dp,
+                start = TvDashboardLayoutPolicy.horizontalPaddingDp(maxWidth.value.toInt()).dp,
+                end = TvDashboardLayoutPolicy.horizontalPaddingDp(maxWidth.value.toInt()).dp,
                 top = 28.dp,
                 bottom = 36.dp
             ),
