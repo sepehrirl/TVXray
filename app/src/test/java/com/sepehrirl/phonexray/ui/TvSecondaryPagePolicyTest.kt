@@ -67,4 +67,21 @@ class TvSecondaryPagePolicyTest {
         assertEquals(48, tvHealthHistoryActionMinimumHeightDp(false))
         assertEquals(64, tvHealthHistoryActionMinimumHeightDp(true))
     }
+    @Test
+    fun sensorCardsShowTvFocusAndUseRemoteSizedTargets() {
+        assertEquals(0, tvSensorCardFocusBorderWidthDp(false, true))
+        assertEquals(0, tvSensorCardFocusBorderWidthDp(true, false))
+        assertEquals(3, tvSensorCardFocusBorderWidthDp(true, true))
+        assertEquals(0, tvSensorCardMinimumHeightDp(false))
+        assertEquals(96, tvSensorCardMinimumHeightDp(true))
+    }
+
+    @Test
+    fun sensorLabActionsUseRemoteSizedTargets() {
+        assertEquals(0, tvSensorActionFocusBorderWidthDp(false, true))
+        assertEquals(0, tvSensorActionFocusBorderWidthDp(true, false))
+        assertEquals(3, tvSensorActionFocusBorderWidthDp(true, true))
+        assertEquals(48, tvSensorActionMinimumHeightDp(false))
+        assertEquals(64, tvSensorActionMinimumHeightDp(true))
+    }
 }
