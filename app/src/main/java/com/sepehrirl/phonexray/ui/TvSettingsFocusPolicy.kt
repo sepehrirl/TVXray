@@ -31,3 +31,15 @@ internal fun tvAiJumpActionFocusBorderWidthDp(isTelevision: Boolean, isFocused: 
 
 internal fun tvAiJumpActionMinimumSizeDp(isTelevision: Boolean): Int =
     if (isTelevision) 64 else 44
+
+internal fun tvSettingsSwitchFocusBorderWidthDp(isTelevision: Boolean, isFocused: Boolean): Int =
+    if (isTelevision && isFocused) 3 else 0
+
+internal fun tvSettingsSwitchMinimumHeightDp(isTelevision: Boolean): Int =
+    if (isTelevision) 64 else 48
+
+internal fun tvSettingsActionFocusBorderWidthDp(isTelevision: Boolean, isFocused: Boolean): Int =
+    if (isTelevision && isFocused) 3 else 0
+
+internal fun tvSettingsActionMinimumHeightDp(isTelevision: Boolean): Int =
+    if (isTelevision) 64 else 48
