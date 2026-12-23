@@ -1554,7 +1554,7 @@ private fun TvDashboard(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(24.dp),
-                    verticalAlignment = Alignment.Stretch
+                    verticalAlignment = Alignment.Top
                 ) {
                     Column(
                         modifier = Modifier
