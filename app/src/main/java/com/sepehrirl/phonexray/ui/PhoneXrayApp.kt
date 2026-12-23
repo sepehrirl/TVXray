@@ -1282,14 +1282,14 @@ private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, isPersian: Boo
             )
         }
         items(readings, key = { it.first }) { (title, reading) ->
-            HardwareReadingCard(tr(title, fa), fa, reading.value?.toString(), reading.status.name, reading.source, reading.note)
+            HardwareReadingCard(tr(title, fa), fa, reading.value?.toString(), reading.status.name, reading.source, reading.note, isTelevision)
         }
         item {
             Column(
                 modifier = Modifier.fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp))
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(tvHardwareFeaturePanelPaddingDp(isTelevision).dp),
+                verticalArrangement = Arrangement.spacedBy(if (isTelevision) 12.dp else 8.dp)
             ) {
                 Text(tr("ANDROID SYSTEM FEATURES", fa), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 val features = snapshot.systemFeatures.value
@@ -1319,16 +1319,27 @@ private fun HardwareReadingCard(
     value: String?,
     status: String,
     source: String,
-    note: String?
+    note: String?,
+    isTelevision: Boolean = false
 ) {
-    DiagnosticValueCard(
-        title = tr(title, isPersian),
-        value = value ?: tr("Not exposed by Android", isPersian),
+    var isFocused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(20.dp)
+    Box(
+        modifier = Modifier.fillMaxWidth()
+            .onFocusChanged { isFocused = it.isFocused }
+            .border(tvHardwareReadingFocusBorderWidthDp(isTelevision, isFocused).dp, MaterialTheme.colorScheme.primary, shape)
+            .heightIn(min = tvHardwareReadingMinimumHeightDp(isTelevision).dp)
+            .then(if (isTelevision) Modifier.focusable() else Modifier)
+    ) {
+        DiagnosticValueCard(
+            title = tr(title, isPersian),
+            value = value ?: tr("Not exposed by Android", isPersian),
         statusLabel = localizedStatus(status, isPersian),
         isAvailable = status == "AVAILABLE",
         source = tr(source, isPersian),
-        note = note?.let { tr(it, isPersian) }
-    )
+            note = note?.let { tr(it, isPersian) }
+        )
+    }
 }
 
 @Composable
