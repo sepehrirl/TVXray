@@ -2591,7 +2591,8 @@ private fun SettingsChoice(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
-    isTelevision: Boolean = false
+    isTelevision: Boolean = false,
+    focusRequester: FocusRequester? = null
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val focusShape = RoundedCornerShape(14.dp)
@@ -2604,6 +2605,7 @@ private fun SettingsChoice(
                     Modifier.border(3.dp, MaterialTheme.colorScheme.primary, focusShape)
                 } else Modifier
             )
+            .then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier)
             .selectable(
                 selected = selected,
                 role = Role.RadioButton,
@@ -2674,6 +2676,12 @@ private fun SettingsRemoteSwitch(
 
 @Composable
 private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreferencesViewModel, aiViewModel: PhoneXrayAiViewModel, isTelevision: Boolean, modifier: Modifier = Modifier) {
+    val settingsEntryFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(isTelevision) {
+        if (tvSettingsInitialFocusEnabled(isTelevision)) {
+            settingsEntryFocusRequester.requestFocus()
+        }
+    }
     val context = LocalContext.current
     val notificationManager = remember(context) { PhoneXrayNotificationManager(context) }
     var statusNotificationEnabled by remember { mutableStateOf(notificationManager.isStatusEnabled()) }
@@ -2743,7 +2751,7 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
             }
         }
         item { SettingsGroup(if (fa) "زبان برنامه" else "APP LANGUAGE") {
-            SettingsChoice(if (fa) "فارسی" else "Persian", preferences.language == AppLanguage.PERSIAN, onClick = { viewModel.setLanguage(AppLanguage.PERSIAN) }, isTelevision = isTelevision)
+            SettingsChoice(if (fa) "فارسی" else "Persian", preferences.language == AppLanguage.PERSIAN, onClick = { viewModel.setLanguage(AppLanguage.PERSIAN) }, isTelevision = isTelevision, focusRequester = settingsEntryFocusRequester.takeIf { tvSettingsInitialFocusEnabled(isTelevision) })
             SettingsChoice(if (fa) "انگلیسی" else "English", preferences.language == AppLanguage.ENGLISH, onClick = { viewModel.setLanguage(AppLanguage.ENGLISH) }, isTelevision = isTelevision)
         } }
         item { SettingsGroup(if (fa) "ظاهر برنامه" else "APPEARANCE") {
