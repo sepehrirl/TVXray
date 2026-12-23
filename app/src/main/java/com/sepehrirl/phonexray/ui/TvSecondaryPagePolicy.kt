@@ -1,0 +1,7 @@
+package com.sepehrirl.phonexray.ui
+
+internal fun tvSecondaryActionFocusBorderWidthDp(isTelevision: Boolean, isFocused: Boolean): Int =
+    if (isTelevision && isFocused) 3 else 0
+
+internal fun tvSecondaryActionMinimumHeightDp(isTelevision: Boolean): Int =
+    if (isTelevision) 72 else 56
