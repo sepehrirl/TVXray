@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -76,6 +77,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
@@ -98,6 +100,7 @@ fun PhoneXrayAiScreen(
     viewModel: PhoneXrayAiViewModel,
     isPersian: Boolean,
     diagnosticsContext: String,
+    isTelevision: Boolean = false,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     autoAnalyzeHealthReport: Boolean = false,
@@ -401,8 +404,13 @@ fun PhoneXrayAiScreen(
                                             2 -> Icons.Default.Speed
                                             else -> Icons.Default.Wifi
                                         }
+                                        var isFocused by remember { mutableStateOf(false) }
                                         Surface(
-                                            modifier = Modifier.weight(1f).clickable { draft = prompt },
+                                            modifier = Modifier.weight(1f)
+                                                .onFocusChanged { isFocused = it.isFocused }
+                                                .then(if (tvAiPromptFocusBorderWidthDp(isTelevision, isFocused) > 0) Modifier.border(tvAiPromptFocusBorderWidthDp(isTelevision, isFocused).dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(17.dp)) else Modifier)
+                                                .heightIn(min = tvAiPromptMinimumHeightDp(isTelevision).dp)
+                                                .clickable { draft = prompt },
                                             shape = RoundedCornerShape(17.dp),
                                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.76f),
                                             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
@@ -448,6 +456,7 @@ fun PhoneXrayAiScreen(
                             AiSuggestedPrompts(
                                 suggestions = suggestedPromptsFor(latestQuestion, fa),
                                 isPersian = fa,
+                                isTelevision = isTelevision,
                                 onSelect = { draft = it }
                             )
                         }
@@ -557,7 +566,7 @@ fun PhoneXrayAiScreen(
                         OutlinedTextField(
                             value = draft,
                             onValueChange = { if (it.length <= 4_000) draft = it },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).heightIn(min = tvAiComposerMinimumHeightDp(isTelevision).dp),
                             placeholder = { Text(if (fa) "سؤالت را اینجا بنویس…" else "Ask anything about your device…", fontSize = 12.sp) },
                             shape = RoundedCornerShape(19.dp),
                             maxLines = 4,
@@ -728,6 +737,7 @@ private fun aiSuggestionIcon(icon: AiSuggestionIcon): ImageVector = when (icon) 
 private fun AiSuggestedPrompts(
     suggestions: List<AiSuggestedPrompt>,
     isPersian: Boolean,
+    isTelevision: Boolean,
     onSelect: (String) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
