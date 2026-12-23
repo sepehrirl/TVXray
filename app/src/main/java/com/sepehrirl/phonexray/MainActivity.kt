@@ -1,5 +1,9 @@
 package com.sepehrirl.phonexray
 
+import android.app.UiModeManager
+import android.content.Context
+import android.content.res.Configuration
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -43,7 +47,7 @@ class MainActivity : ComponentActivity() {
                 val reportHistoryViewModel: ReportHistoryViewModel = viewModel()
                 val aiViewModel: PhoneXrayAiViewModel = viewModel()
                 val healthViewModel: DeviceHealthViewModel = viewModel()
-                PhoneXrayApp(diagnosticsViewModel, preferencesViewModel, preferences, reportHistoryViewModel, aiViewModel, healthViewModel)
+                PhoneXrayApp(diagnosticsViewModel, preferencesViewModel, preferences, reportHistoryViewModel, aiViewModel, healthViewModel, isTelevision)
             }
         }
     }
