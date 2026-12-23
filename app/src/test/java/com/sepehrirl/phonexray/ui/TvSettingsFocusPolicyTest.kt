@@ -81,4 +81,10 @@ class TvSettingsFocusPolicyTest {
         assertEquals(64, tvSettingsActionMinimumHeightDp(true))
     }
 
+    @Test
+    fun settingsInitialFocusIsRequestedOnlyOnTelevision() {
+        assertTrue(tvSettingsInitialFocusEnabled(isTelevision = true))
+        assertFalse(tvSettingsInitialFocusEnabled(isTelevision = false))
+    }
+
 }
