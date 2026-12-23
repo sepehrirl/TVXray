@@ -1468,7 +1468,7 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boole
             Text(if (fa) "اندازه‌گیری‌ها" else "MEASUREMENTS", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         }
         items(readings, key = { it.first }) { (title, reading) ->
-            DisplayReadingCard(tr(title, fa), reading, fa)
+            DisplayReadingCard(tr(title, fa), reading, fa, isTelevision)
         }
         item {
             Text(tr("Battery health is Android's reported health state, not a measured remaining-capacity or lifespan estimate. Current and charge-counter availability varies by device.", fa), color = MaterialTheme.colorScheme.outline, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(vertical = 8.dp))
@@ -1496,7 +1496,7 @@ private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, isPersian: Boole
             Column(
                 Modifier.fillMaxWidth()
                     .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface)), RoundedCornerShape(26.dp))
-                    .padding(20.dp),
+                     .padding(tvDisplayHeroPaddingDp(isTelevision).dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(if (fa) "آزمایشگاه نمایشگر" else "DISPLAY LAB", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
@@ -1526,15 +1526,24 @@ private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, isPersian: Boole
 }
 
 @Composable
-private fun DisplayReadingCard(title: String, reading: DiagnosticReading<String>, isPersian: Boolean) {
-    DiagnosticValueCard(
-        title = tr(title, isPersian),
-        value = reading.value ?: localizedStatus(reading.status.name, isPersian),
-        statusLabel = localizedStatus(reading.status.name, isPersian),
-        isAvailable = reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE,
-        source = tr(reading.source, isPersian),
-        note = reading.note?.let { tr(it, isPersian) }
-    )
+private fun DisplayReadingCard(title: String, reading: DiagnosticReading<String>, isPersian: Boolean, isTelevision: Boolean = false) {
+    var isFocused by remember { mutableStateOf(false) }
+    Box(
+        modifier = Modifier.fillMaxWidth()
+            .onFocusChanged { isFocused = it.isFocused }
+            .border(tvDisplayDetailFocusBorderWidthDp(isTelevision, isFocused).dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(20.dp))
+            .heightIn(min = tvDisplayDetailMinimumHeightDp(isTelevision).dp)
+            .focusable()
+    ) {
+        DiagnosticValueCard(
+            title = tr(title, isPersian),
+            value = reading.value ?: localizedStatus(reading.status.name, isPersian),
+            statusLabel = localizedStatus(reading.status.name, isPersian),
+            isAvailable = reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE,
+            source = tr(reading.source, isPersian),
+            note = reading.note?.let { tr(it, isPersian) }
+        )
+    }
 }
 
 @Composable
