@@ -2004,34 +2004,21 @@ private fun TvDashboard(
                         modifier = Modifier.fillMaxWidth().focusGroup(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        NavigationMenuItem(
-                            Icons.Default.Memory,
-                            if (fa) "حسگرها" else "Sensors",
-                            onNavigate = { onOpenTool(1) },
-                            isTelevision = false,
-                            modifier = Modifier.weight(1f)
-                        )
-                        NavigationMenuItem(
-                            Icons.Default.Tv,
-                            if (fa) "نمایشگر" else "Display",
-                            onNavigate = { onOpenTool(2) },
-                            isTelevision = false,
-                            modifier = Modifier.weight(1f)
-                        )
-                        NavigationMenuItem(
-                            Icons.Default.BatteryChargingFull,
-                            if (fa) "باتری و دما" else "Battery & thermal",
-                            onNavigate = { onOpenTool(3) },
-                            isTelevision = false,
-                            modifier = Modifier.weight(1f)
-                        )
-                        NavigationMenuItem(
-                            Icons.Default.Description,
-                            if (fa) "گزارش‌ها" else "Reports",
-                            onNavigate = { onOpenTool(5) },
-                            isTelevision = false,
-                            modifier = Modifier.weight(1f)
-                        )
+                        tvDashboardQuickActionTabs().forEach { destination ->
+                            val action = when (destination) {
+                                1 -> Triple(Icons.Default.Memory, if (fa) "حسگرها" else "Sensors", 1)
+                                2 -> Triple(Icons.Default.Tv, if (fa) "نمایشگر" else "Display", 2)
+                                3 -> Triple(Icons.Default.BatteryChargingFull, if (fa) "باتری و دما" else "Battery & thermal", 3)
+                                else -> Triple(Icons.Default.Description, if (fa) "گزارش‌ها" else "Reports", 5)
+                            }
+                            NavigationMenuItem(
+                                icon = action.first,
+                                label = action.second,
+                                onNavigate = { onOpenTool(action.third) },
+                                isTelevision = false,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
                 }
             }
