@@ -68,8 +68,6 @@ class PhoneXrayNavigationTest {
             assertFalse(isFloatingNavigationItemSelected(destination, 4))
         }
     }
-}
-
 
     @Test
     fun tvNavigationMapsEveryScreenToItsPrimaryDestination() {
@@ -80,3 +78,4 @@ class PhoneXrayNavigationTest {
             assertEquals(4, tvNavigationDestinationForTab(tab))
         }
     }
+}
