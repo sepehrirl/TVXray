@@ -821,29 +821,30 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 18.dp, top = if (isTelevision) 28.dp else 18.dp, end = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 18.dp, bottom = tvSecondaryPageBottomPaddingDp(isTelevision).dp),
-        verticalArrangement = Arrangement.spacedBy(if (isTelevision) 18.dp else 12.dp)
+        contentPadding = PaddingValues(start = tvReportHorizontalPaddingDp(isTelevision, LocalConfiguration.current.screenWidthDp).dp, top = tvReportTopPaddingDp(isTelevision).dp, end = tvReportHorizontalPaddingDp(isTelevision, LocalConfiguration.current.screenWidthDp).dp, bottom = tvSecondaryPageBottomPaddingDp(isTelevision).dp),
+        verticalArrangement = Arrangement.spacedBy(tvReportItemSpacingDp(isTelevision).dp)
     ) {
         item {
             Column(
                 modifier = Modifier.fillMaxWidth()
                     .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface)), RoundedCornerShape(26.dp))
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp)
+                    .padding(tvReportHeaderPaddingDp(isTelevision).dp),
+                verticalArrangement = Arrangement.spacedBy(if (isTelevision) 8.dp else 5.dp)
             ) {
                 Text(if (fa) "گزارش تشخیصی دستگاه" else "DEVICE DIAGNOSTICS REPORT", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
-                Text(tr("Complete device report", fa), color = MaterialTheme.colorScheme.onSurface, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                Text(tr("Complete device report", fa), color = MaterialTheme.colorScheme.onSurface, fontSize = if (isTelevision) 28.sp else 23.sp, fontWeight = FontWeight.ExtraBold)
                 Text(
                     if (fa) "TVXray تصویربرداری با اشعه ایکس انجام نمی‌دهد؛ Xray نام گزارش اطلاعات تشخیصی دستگاه است."
                     else "TVXray does not perform X-ray imaging. Xray refers to the device diagnostics report.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 13.sp
+                    fontSize = if (isTelevision) 16.sp else 13.sp,
+                    lineHeight = if (isTelevision) 24.sp else 19.sp
                 )
-                Text(report.deviceLabel, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                Spacer(Modifier.height(8.dp))
+                Text(report.deviceLabel, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = if (isTelevision) 14.sp else 12.sp)
+                Spacer(Modifier.height(if (isTelevision) 12.dp else 8.dp))
                 Text(
                     if (fa) "${report.availableCount} از ${report.entries.size} مقدار در دسترس • ${report.coveragePercent}٪ پوشش" else "${report.availableCount} of ${report.entries.size} readings available • ${report.coveragePercent}% coverage",
-                    color = MaterialTheme.colorScheme.primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold
+                    color = MaterialTheme.colorScheme.primary, fontSize = if (isTelevision) 17.sp else 14.sp, fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     tr("Coverage describes API data availability only. It is not a device quality, safety, or battery-health score.", fa),
@@ -924,24 +925,24 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
-                Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.padding(if (isTelevision) 22.dp else 15.dp), verticalArrangement = Arrangement.spacedBy(if (isTelevision) 8.dp else 4.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(tr(entry.title, fa), color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text(tr(entry.title, fa), color = MaterialTheme.colorScheme.onSurface, fontSize = if (isTelevision) 17.sp else 14.sp, fontWeight = FontWeight.SemiBold)
                         Text(
                             localizedStatus(entry.status.name, fa),
                             color = if (entry.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE)
                                 MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
-                            fontSize = 12.sp
+                            fontSize = if (isTelevision) 14.sp else 12.sp
                         )
                     }
-                    Text(localizedReadingValue(entry.title, entry.value ?: tr("No value reported", fa), fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-                    Text(tr("Source: ${entry.source}", fa), color = MaterialTheme.colorScheme.outline, fontSize = 12.sp)
-                    Text(tr("Captured: " + SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(entry.capturedAtEpochMs)), fa), color = MaterialTheme.colorScheme.outline, fontSize = 12.sp)
-                    entry.note?.let { Text(tr(it, fa), color = MaterialTheme.colorScheme.tertiary, fontSize = 12.sp) }
+                    Text(localizedReadingValue(entry.title, entry.value ?: tr("No value reported", fa), fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = if (isTelevision) 16.sp else 13.sp)
+                    Text(tr("Source: ${entry.source}", fa), color = MaterialTheme.colorScheme.outline, fontSize = if (isTelevision) 14.sp else 12.sp)
+                    Text(tr("Captured: " + SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(entry.capturedAtEpochMs)), fa), color = MaterialTheme.colorScheme.outline, fontSize = if (isTelevision) 14.sp else 12.sp)
+                    entry.note?.let { Text(tr(it, fa), color = MaterialTheme.colorScheme.tertiary, fontSize = if (isTelevision) 14.sp else 12.sp) }
                 }
             }
         }
