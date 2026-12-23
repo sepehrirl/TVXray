@@ -47,6 +47,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
@@ -249,6 +250,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
     var selectedTab by rememberSaveable { mutableStateOf(0) }
     var aiReturnTab by rememberSaveable { mutableStateOf(0) }
     var isToolsMenuExpanded by rememberSaveable { mutableStateOf(false) }
+    val toolsRailFocusRequester = remember { FocusRequester() }
     var healthAnalysisRequested by rememberSaveable { mutableStateOf(false) }
     val hazeState = remember { HazeState() }
     val fa = preferences.language == AppLanguage.PERSIAN
@@ -419,6 +421,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                         },
                         onToggleTools = { isToolsMenuExpanded = !isToolsMenuExpanded },
                         toolsExpanded = isToolsMenuExpanded,
+                        toolsMenuFocusRequester = toolsRailFocusRequester,
                         modifier = Modifier
                             .align(Alignment.CenterStart)
                             .padding(start = 12.dp, top = 18.dp, bottom = 18.dp)
@@ -451,6 +454,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                     isPersian = fa,
                     isTelevision = isTelevision,
                     visible = isToolsMenuExpanded,
+                    toolsRailFocusRequester = toolsRailFocusRequester,
                     onNavigate = { destination ->
                         isToolsMenuExpanded = false
                         if (destination == 10) {
@@ -633,6 +637,7 @@ private fun ExpandedToolsMenu(
     isPersian: Boolean,
     isTelevision: Boolean,
     visible: Boolean,
+    toolsRailFocusRequester: FocusRequester,
     onNavigate: (Int) -> Unit,
     modifier: Modifier = Modifier
  ) {
@@ -677,7 +682,16 @@ private fun ExpandedToolsMenu(
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.64f), shape)
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), shape)
                 .padding(10.dp)
-                .focusGroup(),
+                .focusGroup()
+                .focusProperties {
+                    exit = { direction ->
+                        if (isTelevision && tvToolsMenuShouldReturnToRailOnExit(direction, layoutDirection)) {
+                            toolsRailFocusRequester
+                        } else {
+                            FocusRequester.Cancel
+                        }
+                    }
+                },
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Text(
