@@ -79,6 +79,7 @@ fun DeviceHealthScreen(
     var exportFocused by remember { mutableStateOf(false) }
     var aiFocused by remember { mutableStateOf(false) }
     var assessFocused by remember { mutableStateOf(false) }
+    var clearHistoryFocused by remember { mutableStateOf(false) }
     val assessment by viewModel.assessment.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
     val isScanning by viewModel.isScanning.collectAsStateWithLifecycle()
@@ -344,7 +345,11 @@ fun DeviceHealthScreen(
                     modifier = Modifier.weight(1f)
                 )
                 if (history.isNotEmpty()) {
-                    IconButton(onClick = { confirmClearHistory = true }) {
+                    IconButton(
+                        onClick = { confirmClearHistory = true },
+                        modifier = healthActionFocusModifier(isTelevision, clearHistoryFocused)
+                            .onFocusChanged { clearHistoryFocused = it.isFocused }
+                    ) {
                         Icon(Icons.Default.Delete, contentDescription = if (isPersian) "پاک‌کردن تاریخچه" else "Clear history")
                     }
                 }
@@ -457,6 +462,8 @@ private fun HealthCategoryCard(
     onRunSensorTest: () -> Unit,
     onOpenDisplayTest: () -> Unit
 ) {
+    var sensorFocused by remember { mutableStateOf(false) }
+    var displayFocused by remember { mutableStateOf(false) }
     val label = healthCategoryLabel(result.category, isPersian)
     val statusText = healthStatusLabel(result.status, isPersian)
     Card(
@@ -490,7 +497,8 @@ private fun HealthCategoryCard(
                 HealthCategory.SENSORS -> OutlinedButton(
                     onClick = onRunSensorTest,
                     enabled = !isBusy,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = healthActionFocusModifier(isTelevision, sensorFocused).fillMaxWidth()
+                        .onFocusChanged { sensorFocused = it.isFocused }
                 ) {
                     if (isRunningSensorTest) {
                         CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -505,7 +513,8 @@ private fun HealthCategoryCard(
                 HealthCategory.DISPLAY -> OutlinedButton(
                     onClick = onOpenDisplayTest,
                     enabled = !isBusy,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = healthActionFocusModifier(isTelevision, displayFocused).fillMaxWidth()
+                        .onFocusChanged { displayFocused = it.isFocused }
                 ) {
                     Text(if (isPersian) "اجرای تست نمایشگر" else "Run display check")
                 }
@@ -541,6 +550,7 @@ private fun HealthHistoryCard(
     isTelevision: Boolean,
     onDelete: () -> Unit
 ) {
+    var deleteFocused by remember { mutableStateOf(false) }
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
@@ -569,9 +579,24 @@ private fun HealthHistoryCard(
                     style = MaterialTheme.typography.labelSmall
                 )
             }
-            IconButton(onClick = onDelete) {
+            IconButton(
+                onClick = onDelete,
+                modifier = healthActionFocusModifier(isTelevision, deleteFocused)
+                    .onFocusChanged { deleteFocused = it.isFocused }
+            ) {
                 Icon(Icons.Default.Delete, contentDescription = if (isPersian) "حذف بررسی" else "Delete assessment")
             }
         }
     }
 }
+
+
+@Composable
+private fun healthActionFocusModifier(isTelevision: Boolean, isFocused: Boolean): Modifier =
+    Modifier
+        .border(
+            tvHealthActionFocusBorderWidthDp(isTelevision, isFocused).dp,
+            MaterialTheme.colorScheme.primary,
+            RoundedCornerShape(14.dp)
+        )
+        .heightIn(min = tvHealthActionMinimumHeightDp(isTelevision).dp)
