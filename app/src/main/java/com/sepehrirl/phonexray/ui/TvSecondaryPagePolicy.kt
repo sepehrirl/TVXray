@@ -90,3 +90,16 @@ internal fun tvSystemIntelligenceBottomPaddingDp(isTelevision: Boolean): Int =
 
 internal fun tvSystemIntelligenceItemSpacingDp(isTelevision: Boolean): Int =
     if (isTelevision) 18 else 12
+
+
+internal fun tvReportHorizontalPaddingDp(isTelevision: Boolean, widthDp: Int): Int =
+    if (isTelevision) tvDisplayHorizontalPaddingDp(widthDp) else 18
+
+internal fun tvReportTopPaddingDp(isTelevision: Boolean): Int =
+    if (isTelevision) 28 else 18
+
+internal fun tvReportItemSpacingDp(isTelevision: Boolean): Int =
+    if (isTelevision) 18 else 12
+
+internal fun tvReportHeaderPaddingDp(isTelevision: Boolean): Int =
+    if (isTelevision) 28 else 20
