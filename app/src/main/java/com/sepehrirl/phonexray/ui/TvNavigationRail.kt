@@ -15,9 +15,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,11 +57,9 @@ internal fun TvNavigationRail(
     toolsExpanded: Boolean,
     modifier: Modifier = Modifier
 ) {
+    // Restore the last focused rail item when focus returns from page content.
+    // Home is used only as the initial fallback before any rail item has been focused.
     val homeFocusRequester = remember { FocusRequester() }
-
-    LaunchedEffect(homeFocusRequester) {
-        homeFocusRequester.requestFocus()
-    }
 
     Surface(
         modifier = modifier.width(156.dp),
@@ -74,6 +72,7 @@ internal fun TvNavigationRail(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 10.dp, vertical = 18.dp)
+                .focusRestorer(homeFocusRequester)
                 .focusGroup(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
