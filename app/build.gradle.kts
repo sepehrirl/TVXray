@@ -38,10 +38,11 @@ val hasReleaseSigning = listOf(
 ).all { !it.isNullOrBlank() }
 android {
     namespace = "com.sepehrirl.phonexray"
+
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.sepehrirl.phonexray"
+        applicationId = "com.sepehrirl.tvxray"
         minSdk = 26
         targetSdk = 35
         versionCode = appVersionCode
@@ -133,6 +134,6 @@ licenseReport {
     outputDir = layout.buildDirectory.dir("reports/dependency-license").get().asFile.absolutePath
     renderers = arrayOf<ReportRenderer>(
         JsonReportRenderer("android-dependencies.json", true),
-        InventoryHtmlReportRenderer("index.html", "PhoneXray Android dependencies")
+        InventoryHtmlReportRenderer("index.html", "TVXray Android TV dependencies")
     )
 }
