@@ -687,11 +687,12 @@ private fun ExpandedToolsMenu(
                 Icons.Default.Memory,
                 if (isPersian) "آزمایشگاه حسگرها" else "Sensor lab",
                 onNavigate = { onNavigate(1) },
-                focusRequester = firstToolFocusRequester
+                focusRequester = firstToolFocusRequester,
+                isTelevision = isTelevision
             )
-            NavigationMenuItem(Icons.Default.Tv, if (isPersian) "مشخصات نمایشگر" else "Display", onNavigate = { onNavigate(2) })
-            NavigationMenuItem(Icons.Default.BatteryChargingFull, if (isPersian) "باتری و دما" else "Battery & thermal", onNavigate = { onNavigate(3) })
-            NavigationMenuItem(Icons.Default.MoreHoriz, if (isPersian) "ابزارهای بیشتر" else "More tools", onNavigate = { onNavigate(4) })
+            NavigationMenuItem(Icons.Default.Tv, if (isPersian) "مشخصات نمایشگر" else "Display", onNavigate = { onNavigate(2) }, isTelevision = isTelevision)
+            NavigationMenuItem(Icons.Default.BatteryChargingFull, if (isPersian) "باتری و دما" else "Battery & thermal", onNavigate = { onNavigate(3) }, isTelevision = isTelevision)
+            NavigationMenuItem(Icons.Default.MoreHoriz, if (isPersian) "ابزارهای بیشتر" else "More tools", onNavigate = { onNavigate(4) }, isTelevision = isTelevision)
         }
     }
 }
@@ -701,14 +702,24 @@ private fun NavigationMenuItem(
     icon: ImageVector,
     label: String,
     onNavigate: () -> Unit,
-    focusRequester: FocusRequester? = null
+    focusRequester: FocusRequester? = null,
+    isTelevision: Boolean = false
 ) {
+    var isFocused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(15.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .onFocusChanged { isFocused = it.isFocused }
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
-            .clip(RoundedCornerShape(15.dp))
+            .clip(shape)
             .clickable(onClick = onNavigate)
+            .border(
+                width = tvNavigationMenuItemFocusBorderWidthDp(isTelevision, isFocused).dp,
+                color = MaterialTheme.colorScheme.primary,
+                shape = shape
+            )
+            .heightIn(min = tvNavigationMenuItemMinimumHeightDp(isTelevision).dp)
             .padding(horizontal = 10.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
