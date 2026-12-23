@@ -44,6 +44,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -652,6 +653,7 @@ private fun FloatingNavigationItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var isFocused by remember { mutableStateOf(false) }
     val contentColor by animateColorAsState(
         targetValue = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
         animationSpec = spring(
@@ -671,8 +673,21 @@ private fun FloatingNavigationItem(
 
     Column(
         modifier = modifier
+            .onFocusChanged { isFocused = it.isFocused }
             .clip(RoundedCornerShape(22.dp))
             .clickable(onClick = onClick)
+            .then(
+                if (isFocused) Modifier.border(
+                    width = 2.dp,
+                    color = MaterialTheme.colorScheme.primary,
+                    shape = RoundedCornerShape(22.dp)
+                ) else Modifier
+            )
+            .graphicsLayer {
+                val focusScale = if (isFocused) 1.04f else 1f
+                scaleX = focusScale
+                scaleY = focusScale
+            }
             .semantics {
                 contentDescription = label
                 role = Role.Tab
