@@ -43,3 +43,5 @@ internal fun tvSettingsActionFocusBorderWidthDp(isTelevision: Boolean, isFocused
 
 internal fun tvSettingsActionMinimumHeightDp(isTelevision: Boolean): Int =
     if (isTelevision) 64 else 48
+
+internal fun tvSettingsInitialFocusEnabled(isTelevision: Boolean): Boolean = isTelevision
