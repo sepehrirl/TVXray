@@ -50,4 +50,21 @@ class TvSecondaryPagePolicyTest {
         assertEquals(48, tvBenchmarkActionMinimumHeightDp(false))
         assertEquals(72, tvBenchmarkActionMinimumHeightDp(true))
     }
+    @Test
+    fun deviceHealthActionsShowTvFocusAndUseRemoteSizedTargets() {
+        assertEquals(0, tvHealthActionFocusBorderWidthDp(false, true))
+        assertEquals(0, tvHealthActionFocusBorderWidthDp(true, false))
+        assertEquals(3, tvHealthActionFocusBorderWidthDp(true, true))
+        assertEquals(48, tvHealthActionMinimumHeightDp(false))
+        assertEquals(72, tvHealthActionMinimumHeightDp(true))
+    }
+
+    @Test
+    fun deviceHealthHistoryActionsUseRemoteSizedTargets() {
+        assertEquals(0, tvHealthHistoryActionFocusBorderWidthDp(false, true))
+        assertEquals(0, tvHealthHistoryActionFocusBorderWidthDp(true, false))
+        assertEquals(3, tvHealthHistoryActionFocusBorderWidthDp(true, true))
+        assertEquals(48, tvHealthHistoryActionMinimumHeightDp(false))
+        assertEquals(64, tvHealthHistoryActionMinimumHeightDp(true))
+    }
 }
