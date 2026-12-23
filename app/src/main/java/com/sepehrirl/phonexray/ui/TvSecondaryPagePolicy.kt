@@ -53,3 +53,12 @@ internal fun tvSensorActionFocusBorderWidthDp(isTelevision: Boolean, isFocused: 
 
 internal fun tvSensorActionMinimumHeightDp(isTelevision: Boolean): Int =
     if (isTelevision) 64 else 48
+
+internal fun tvBatteryReadingFocusBorderWidthDp(isTelevision: Boolean, isFocused: Boolean): Int =
+    if (isTelevision && isFocused) 3 else 0
+
+internal fun tvBatteryReadingMinimumHeightDp(isTelevision: Boolean): Int =
+    if (isTelevision) 80 else 48
+
+internal fun tvBatteryOverviewPaddingDp(isTelevision: Boolean): Int =
+    if (isTelevision) 28 else 20
