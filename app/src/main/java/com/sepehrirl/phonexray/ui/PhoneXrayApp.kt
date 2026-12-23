@@ -1439,8 +1439,8 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boole
             Column(
                 Modifier.fillMaxWidth()
                     .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface)), RoundedCornerShape(26.dp))
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(tvBatteryOverviewPaddingDp(isTelevision).dp),
+                verticalArrangement = Arrangement.spacedBy(if (isTelevision) 10.dp else 8.dp)
             ) {
                 Text(if (fa) "آزمایشگاه انرژی" else "POWER & THERMAL LAB", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
                 Text(if (fa) "وضعیت باتری" else "Battery overview", color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
@@ -1468,11 +1468,34 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boole
             Text(if (fa) "اندازه‌گیری‌ها" else "MEASUREMENTS", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         }
         items(readings, key = { it.first }) { (title, reading) ->
-            DisplayReadingCard(tr(title, fa), reading, fa, isTelevision)
+            BatteryReadingCard(tr(title, fa), reading, fa, isTelevision)
         }
         item {
             Text(tr("Battery health is Android's reported health state, not a measured remaining-capacity or lifespan estimate. Current and charge-counter availability varies by device.", fa), color = MaterialTheme.colorScheme.outline, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(vertical = 8.dp))
         }
+    }
+}
+
+
+@Composable
+private fun BatteryReadingCard(title: String, reading: DiagnosticReading<String>, isPersian: Boolean, isTelevision: Boolean) {
+    var isFocused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(20.dp)
+    Box(
+        modifier = Modifier.fillMaxWidth()
+            .onFocusChanged { isFocused = it.isFocused }
+            .border(tvBatteryReadingFocusBorderWidthDp(isTelevision, isFocused).dp, MaterialTheme.colorScheme.primary, shape)
+            .heightIn(min = tvBatteryReadingMinimumHeightDp(isTelevision).dp)
+            .then(if (isTelevision) Modifier.focusable() else Modifier)
+    ) {
+        DiagnosticValueCard(
+            title = title,
+            value = reading.value ?: localizedStatus(reading.status.name, isPersian),
+            statusLabel = localizedStatus(reading.status.name, isPersian),
+            isAvailable = reading.status == com.sepehrirl.phonexray.domain.ReadingStatus.AVAILABLE,
+            source = tr(reading.source, isPersian),
+            note = reading.note?.let { tr(it, isPersian) }
+        )
     }
 }
 
