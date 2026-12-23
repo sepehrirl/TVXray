@@ -135,4 +135,18 @@ class TvSecondaryPagePolicyTest {
         assertEquals(12, tvSystemIntelligenceItemSpacingDp(false))
         assertEquals(18, tvSystemIntelligenceItemSpacingDp(true))
     }
+
+    @Test
+    fun reportPageUsesTvSafeAreaAndReadableSpacing() {
+        assertEquals(18, tvReportHorizontalPaddingDp(false, 1280))
+        assertEquals(20, tvReportHorizontalPaddingDp(true, 720))
+        assertEquals(32, tvReportHorizontalPaddingDp(true, 960))
+        assertEquals(48, tvReportHorizontalPaddingDp(true, 1280))
+        assertEquals(18, tvReportTopPaddingDp(false))
+        assertEquals(28, tvReportTopPaddingDp(true))
+        assertEquals(12, tvReportItemSpacingDp(false))
+        assertEquals(18, tvReportItemSpacingDp(true))
+        assertEquals(20, tvReportHeaderPaddingDp(false))
+        assertEquals(28, tvReportHeaderPaddingDp(true))
+    }
 }
