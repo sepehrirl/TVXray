@@ -811,6 +811,9 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
     var exportMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var saveMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var isSavingReport by rememberSaveable { mutableStateOf(false) }
+    var isSaveActionFocused by remember { mutableStateOf(false) }
+    var isExportActionFocused by remember { mutableStateOf(false) }
+    var isCompareActionFocused by remember { mutableStateOf(false) }
     val selectedHistoryIds = remember { mutableStateListOf<Long>() }
     var comparison by remember { mutableStateOf<List<DiagnosticValueChange>?>(null) }
 
@@ -846,6 +849,14 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                 )
                 Spacer(Modifier.height(8.dp))
                 TextButton(
+                    modifier = Modifier
+                        .onFocusChanged { isSaveActionFocused = it.isFocused }
+                        .border(
+                            tvReportActionFocusBorderWidthDp(isTelevision, isSaveActionFocused).dp,
+                            MaterialTheme.colorScheme.primary,
+                            RoundedCornerShape(12.dp)
+                        )
+                        .heightIn(min = tvReportActionMinimumHeightDp(isTelevision).dp),
                     enabled = !isSavingReport,
                     onClick = {
                         isSavingReport = true
@@ -871,6 +882,14 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                 }
                 saveMessage?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
                 TextButton(
+                    modifier = Modifier
+                        .onFocusChanged { isExportActionFocused = it.isFocused }
+                        .border(
+                            tvReportActionFocusBorderWidthDp(isTelevision, isExportActionFocused).dp,
+                            MaterialTheme.colorScheme.primary,
+                            RoundedCornerShape(12.dp)
+                        )
+                        .heightIn(min = tvReportActionMinimumHeightDp(isTelevision).dp),
                     onClick = {
                         scope.launch {
                             val result = runCatching {
@@ -934,6 +953,14 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                 Text(tr("Saved locally on this device", fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 Text(tr("Select two reports to compare their readings.", fa), color = MaterialTheme.colorScheme.outline, fontSize = 12.sp)
                 TextButton(
+                    modifier = Modifier
+                        .onFocusChanged { isCompareActionFocused = it.isFocused }
+                        .border(
+                            tvReportActionFocusBorderWidthDp(isTelevision, isCompareActionFocused).dp,
+                            MaterialTheme.colorScheme.primary,
+                            RoundedCornerShape(12.dp)
+                        )
+                        .heightIn(min = tvReportActionMinimumHeightDp(isTelevision).dp),
                     enabled = selectedHistoryIds.size == 2,
                     onClick = {
                         val older = history.firstOrNull { it.id == selectedHistoryIds[0] }
@@ -984,7 +1011,18 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
                     }
                     Text(SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(saved.report.generatedAtEpochMs)), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                     Text(if (fa) "${saved.report.availableCount}/${saved.report.entries.size} مقدار در دسترس • ${saved.report.coveragePercent}٪ پوشش" else "${saved.report.availableCount}/${saved.report.entries.size} readings available • ${saved.report.coveragePercent}% coverage", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                    TextButton(onClick = { historyViewModel.delete(saved.id); selectedHistoryIds.remove(saved.id) }) {
+                    var isDeleteFocused by remember { mutableStateOf(false) }
+                    TextButton(
+                        modifier = Modifier
+                            .onFocusChanged { isDeleteFocused = it.isFocused }
+                            .border(
+                                tvReportActionFocusBorderWidthDp(isTelevision, isDeleteFocused).dp,
+                                MaterialTheme.colorScheme.tertiary,
+                                RoundedCornerShape(12.dp)
+                            )
+                            .heightIn(min = tvReportActionMinimumHeightDp(isTelevision).dp),
+                        onClick = { historyViewModel.delete(saved.id); selectedHistoryIds.remove(saved.id) }
+                    ) {
                         Text(tr("Delete report", fa), color = MaterialTheme.colorScheme.tertiary)
                     }
                 }
