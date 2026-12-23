@@ -69,3 +69,14 @@ class PhoneXrayNavigationTest {
         }
     }
 }
+
+
+    @Test
+    fun tvNavigationMapsEveryScreenToItsPrimaryDestination() {
+        assertEquals(0, tvNavigationDestinationForTab(0))
+        assertEquals(10, tvNavigationDestinationForTab(10))
+        assertEquals(11, tvNavigationDestinationForTab(11))
+        listOf(1, 2, 3, 4, 5, 6, 7, 8, 9).forEach { tab ->
+            assertEquals(4, tvNavigationDestinationForTab(tab))
+        }
+    }
