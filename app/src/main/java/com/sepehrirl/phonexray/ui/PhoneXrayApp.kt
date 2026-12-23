@@ -364,7 +364,8 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                         viewModel = healthViewModel,
                         isPersian = fa,
                         onAnalyzeWithAi = { aiReturnTab = 11; healthAnalysisRequested = true; aiViewModel.refreshStatus(); selectedTab = 10 },
-                        modifier = pageModifier
+                        modifier = pageModifier,
+                        isTelevision = isTelevision
                     )
                     10 -> PhoneXrayAiScreen(
                         aiViewModel,
