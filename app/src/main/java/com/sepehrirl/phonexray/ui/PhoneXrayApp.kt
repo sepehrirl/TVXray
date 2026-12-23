@@ -322,9 +322,13 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
         bottomBar = {},
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
-        Box(Modifier.fillMaxSize()) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val tvWidthDp = maxWidth.value.toInt()
+            val tvRailWidthDp = tvNavigationRailWidthDp(tvWidthDp)
+            val tvContentInsetDp = tvNavigationContentInsetDp(tvWidthDp)
+            val tvToolsMenuInsetDp = tvToolsMenuStartInsetDp(tvWidthDp)
             AnimatedContent(
-                modifier = Modifier.fillMaxSize().padding(start = if (isTelevision) 176.dp else 0.dp).hazeSource(hazeState),
+                modifier = Modifier.fillMaxSize().padding(start = if (isTelevision) tvContentInsetDp.dp else 0.dp).hazeSource(hazeState),
                 targetState = selectedTab,
                 transitionSpec = {
                     val isForward = targetState > initialState
@@ -423,6 +427,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                         onToggleTools = { isToolsMenuExpanded = !isToolsMenuExpanded },
                         toolsExpanded = isToolsMenuExpanded,
                         toolsMenuFocusRequester = toolsRailFocusRequester,
+                        railWidthDp = tvRailWidthDp,
                         modifier = Modifier
                             .align(Alignment.CenterStart)
                             .padding(start = 12.dp, top = 18.dp, bottom = 18.dp)
@@ -465,7 +470,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                         if (destination != selectedTab) selectedTab = destination
                     },
                     modifier = if (isTelevision) {
-                        Modifier.align(Alignment.CenterStart).padding(start = 180.dp)
+                        Modifier.align(Alignment.CenterStart).padding(start = tvToolsMenuInsetDp.dp)
                     } else {
                         Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 86.dp)
                     }
