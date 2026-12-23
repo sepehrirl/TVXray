@@ -357,7 +357,8 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                         benchmark = storageBenchmark,
                         isPersian = fa,
                         onRunBenchmark = viewModel::runStorageBenchmark,
-                        modifier = pageModifier
+                        modifier = pageModifier,
+                        isTelevision = isTelevision
                     )
                     11 -> DeviceHealthScreen(
                         viewModel = healthViewModel,
@@ -1141,7 +1142,8 @@ private fun DeviceDetailsHub(
     benchmark: AdvancedMetric?,
     isPersian: Boolean,
     onRunBenchmark: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isTelevision: Boolean = false
 ) {
     var selectedSection by rememberSaveable { mutableStateOf(0) }
     val sections = if (isPersian) listOf("سیستم", "سخت‌افزار", "آزمایش‌ها") else listOf("System", "Hardware", "Tests")
@@ -1152,11 +1154,16 @@ private fun DeviceDetailsHub(
         ) {
             sections.forEachIndexed { index, label ->
                 val selected = selectedSection == index
+                var isFocused by remember { mutableStateOf(false) }
+                val tabShape = RoundedCornerShape(14.dp)
                 Box(
                     modifier = Modifier.weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
+                        .onFocusChanged { isFocused = it.isFocused }
+                        .clip(tabShape)
                         .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f))
                         .clickable(role = Role.Tab) { selectedSection = index }
+                        .border(tvDeviceDetailsTabFocusBorderWidthDp(isTelevision, isFocused).dp, MaterialTheme.colorScheme.primary, tabShape)
+                        .heightIn(min = tvDeviceDetailsTabMinimumHeightDp(isTelevision).dp)
                         .padding(horizontal = 4.dp, vertical = 12.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -1176,7 +1183,7 @@ private fun DeviceDetailsHub(
             1 -> hardware?.let { HardwareDiagnosticsScreen(it, isPersian, Modifier.weight(1f)) }
                 ?: LoadingPanel(if (isPersian) "در حال دریافت اطلاعات سخت‌افزار…" else "Loading hardware details…", Modifier.weight(1f))
             else -> advanced?.let {
-                AdvancedDiagnosticsScreen(it, benchmark, isPersian, onRunBenchmark, Modifier.weight(1f))
+                AdvancedDiagnosticsScreen(it, benchmark, isPersian, onRunBenchmark, Modifier.weight(1f), isTelevision)
             } ?: LoadingPanel(if (isPersian) "در حال آماده‌سازی آزمایش‌ها…" else "Preparing diagnostics…", Modifier.weight(1f))
         }
     }
@@ -1188,8 +1195,10 @@ private fun AdvancedDiagnosticsScreen(
     benchmark: AdvancedMetric?,
     isPersian: Boolean,
     onRunBenchmark: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isTelevision: Boolean = false
 ) {
+    var isBenchmarkFocused by remember { mutableStateOf(false) }
     val sections = listOf(
         (if (isPersian) "پردازنده (CPU)" else "CPU") to snapshot.cpu,
         (if (isPersian) "پردازنده گرافیکی (GPU)" else "GPU") to snapshot.gpu,
@@ -1199,7 +1208,7 @@ private fun AdvancedDiagnosticsScreen(
         (if (isPersian) "شبکه" else "Network") to snapshot.network,
         (if (isPersian) "حافظه ذخیره‌سازی" else "Storage") to snapshot.storage
     )
-    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(start = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 18.dp, top = if (isTelevision) 28.dp else 18.dp, end = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 18.dp, bottom = tvSecondaryPageBottomPaddingDp(isTelevision).dp), verticalArrangement = Arrangement.spacedBy(if (isTelevision) 18.dp else 12.dp)) {
         item {
             DiagnosticScreenHeader(
                 eyebrow = if (isPersian) "آزمایشگاه سخت‌افزار" else "ADVANCED HARDWARE LAB",
@@ -1227,7 +1236,13 @@ private fun AdvancedDiagnosticsScreen(
             Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(if (isPersian) "آزمون سرعت حافظه" else "Storage speed test", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 Text(if (isPersian) "یک فایل موقت ۴ مگابایتی در حافظه خصوصی برنامه نوشته و خوانده می‌شود و سپس حذف می‌شود." else "A temporary 4 MB file is written and read in app-private storage, then deleted.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                TextButton(onClick = onRunBenchmark) { Text(if (isPersian) "اجرای آزمون خواندن و نوشتن" else "Run read/write benchmark") }
+                TextButton(
+                    modifier = Modifier
+                        .onFocusChanged { isBenchmarkFocused = it.isFocused }
+                        .border(tvBenchmarkActionFocusBorderWidthDp(isTelevision, isBenchmarkFocused).dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp))
+                        .heightIn(min = tvBenchmarkActionMinimumHeightDp(isTelevision).dp),
+                    onClick = onRunBenchmark
+                ) { Text(if (isPersian) "اجرای آزمون خواندن و نوشتن" else "Run read/write benchmark") }
                 benchmark?.let { Text(it.reading.value ?: it.reading.note.orEmpty(), color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp) }
             }
         }
