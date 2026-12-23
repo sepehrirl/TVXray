@@ -348,7 +348,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
             ) { tab ->
                 val pageModifier = Modifier.padding(padding)
                 when (tab) {
-                    0 -> if (snapshot == null) LoadingPanel(tr("Scanning device…", fa), pageModifier) else Dashboard(snapshot!!, fa, { aiReturnTab = selectedTab; aiViewModel.refreshStatus(); selectedTab = 10 }, aiStatus, pageModifier, isTelevision)
+                    0 -> if (snapshot == null) LoadingPanel(tr("Scanning device…", fa), pageModifier) else Dashboard(snapshot!!, fa, { aiReturnTab = selectedTab; aiViewModel.refreshStatus(); selectedTab = 10 }, aiStatus, pageModifier, isTelevision) { selectedTab = it }
                     1 -> SensorLab(sensors, fa, pageModifier, isTelevision)
                     2 -> display?.let { DisplayDiagnosticsScreen(it, fa, pageModifier, isTelevision) } ?: LoadingPanel(tr("Reading display specifications…", fa), pageModifier)
                     3 -> battery?.let { BatteryDiagnosticsScreen(it, fa, pageModifier, isTelevision) } ?: LoadingPanel(if (fa) "در حال خواندن وضعیت باتری و دما…" else "Reading battery and thermal status…", pageModifier)
@@ -762,12 +762,13 @@ private fun NavigationMenuItem(
     focusRequester: FocusRequester? = null,
     upFocusRequester: FocusRequester? = null,
     downFocusRequester: FocusRequester? = null,
-    isTelevision: Boolean = false
+    isTelevision: Boolean = false,
+    modifier: Modifier = Modifier
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(15.dp)
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .onFocusChanged { isFocused = it.isFocused }
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
@@ -1679,10 +1680,10 @@ private fun DisplayReadingCard(title: String, reading: DiagnosticReading<String>
 }
 
 @Composable
-private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, onOpenAi: () -> Unit, aiStatus: AiServiceStatus, modifier: Modifier = Modifier, isTelevision: Boolean = false) {
+private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, onOpenAi: () -> Unit, aiStatus: AiServiceStatus, modifier: Modifier = Modifier, isTelevision: Boolean = false, onOpenTool: (Int) -> Unit = {}) {
     val fa = isPersian
     if (isTelevision) {
-        TvDashboard(snapshot, fa, onOpenAi, aiStatus, modifier)
+        TvDashboard(snapshot, fa, onOpenAi, aiStatus, modifier, onOpenTool)
         return
     }
     val cards = listOf(
@@ -1817,7 +1818,8 @@ private fun TvDashboard(
     isPersian: Boolean,
     onOpenAi: () -> Unit,
     aiStatus: AiServiceStatus,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenTool: (Int) -> Unit
 ) {
     val fa = isPersian
     val deviceName = listOfNotNull(snapshot.manufacturer.value, snapshot.model.value)
@@ -1978,6 +1980,57 @@ private fun TvDashboard(
                             color = if (aiStatus == AiServiceStatus.READY) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            if (fa) "دسترسی سریع" else "QUICK ACCESS",
+                            color = MaterialTheme.colorScheme.primary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.1.sp
+                        )
+                        Text(
+                            if (fa) "ابزارهای پرکاربرد دستگاه" else "Frequently used diagnostics",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 14.sp
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().focusGroup(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        NavigationMenuItem(
+                            Icons.Default.Memory,
+                            if (fa) "حسگرها" else "Sensors",
+                            onNavigate = { onOpenTool(1) },
+                            isTelevision = false,
+                            modifier = Modifier.weight(1f)
+                        )
+                        NavigationMenuItem(
+                            Icons.Default.Tv,
+                            if (fa) "نمایشگر" else "Display",
+                            onNavigate = { onOpenTool(2) },
+                            isTelevision = false,
+                            modifier = Modifier.weight(1f)
+                        )
+                        NavigationMenuItem(
+                            Icons.Default.BatteryChargingFull,
+                            if (fa) "باتری و دما" else "Battery & thermal",
+                            onNavigate = { onOpenTool(3) },
+                            isTelevision = false,
+                            modifier = Modifier.weight(1f)
+                        )
+                        NavigationMenuItem(
+                            Icons.Default.Description,
+                            if (fa) "گزارش‌ها" else "Reports",
+                            onNavigate = { onOpenTool(5) },
+                            isTelevision = false,
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
