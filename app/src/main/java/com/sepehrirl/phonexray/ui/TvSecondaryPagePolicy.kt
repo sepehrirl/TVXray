@@ -71,3 +71,22 @@ internal fun tvHardwareReadingMinimumHeightDp(isTelevision: Boolean): Int =
 
 internal fun tvHardwareFeaturePanelPaddingDp(isTelevision: Boolean): Int =
     if (isTelevision) 24 else 16
+
+
+internal fun tvSystemReadingFocusBorderWidthDp(isTelevision: Boolean, isFocused: Boolean): Int =
+    if (isTelevision && isFocused) 3 else 0
+
+internal fun tvSystemReadingMinimumHeightDp(isTelevision: Boolean): Int =
+    if (isTelevision) 80 else 48
+
+internal fun tvSystemIntelligenceHorizontalPaddingDp(isTelevision: Boolean, widthDp: Int): Int =
+    if (isTelevision) tvDisplayHorizontalPaddingDp(widthDp) else 18
+
+internal fun tvSystemIntelligenceTopPaddingDp(isTelevision: Boolean): Int =
+    if (isTelevision) 28 else 18
+
+internal fun tvSystemIntelligenceBottomPaddingDp(isTelevision: Boolean): Int =
+    if (isTelevision) tvSecondaryPageBottomPaddingDp(true) else 112
+
+internal fun tvSystemIntelligenceItemSpacingDp(isTelevision: Boolean): Int =
+    if (isTelevision) 18 else 12
