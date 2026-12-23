@@ -195,13 +195,13 @@ fun PhoneXrayApp(
         LocalLayoutDirection provides if (preferences.usesRtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
         LocalDensity provides tvAwareDensity
     ) {
-        PhoneXrayContent(viewModel, preferencesViewModel, preferences, historyViewModel, aiViewModel, healthViewModel)
+        PhoneXrayContent(viewModel, preferencesViewModel, preferences, historyViewModel, aiViewModel, healthViewModel, isTelevision)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalHazeMaterialsApi::class)
 @Composable
-private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences, historyViewModel: ReportHistoryViewModel, aiViewModel: PhoneXrayAiViewModel, healthViewModel: DeviceHealthViewModel) {
+private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewModel: AppPreferencesViewModel, preferences: AppPreferences, historyViewModel: ReportHistoryViewModel, aiViewModel: PhoneXrayAiViewModel, healthViewModel: DeviceHealthViewModel, isTelevision: Boolean) {
     val snapshot by viewModel.snapshot.collectAsStateWithLifecycle()
     val sensors by viewModel.sensors.collectAsStateWithLifecycle()
     val display by viewModel.display.collectAsStateWithLifecycle()
@@ -354,7 +354,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                         }.orEmpty(),
                         onHealthAnalysisHandled = { healthAnalysisRequested = false }
                     )
-                    else -> SettingsScreen(preferences, preferencesViewModel, aiViewModel, pageModifier)
+                    else -> SettingsScreen(preferences, preferencesViewModel, aiViewModel, isTelevision, pageModifier)
                 }
             }
 
@@ -2092,7 +2092,7 @@ private fun SettingsChoice(label: String, selected: Boolean, onClick: () -> Unit
 }
 
 @Composable
-private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreferencesViewModel, aiViewModel: PhoneXrayAiViewModel, modifier: Modifier = Modifier) {
+private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreferencesViewModel, aiViewModel: PhoneXrayAiViewModel, isTelevision: Boolean, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val notificationManager = remember(context) { PhoneXrayNotificationManager(context) }
     var statusNotificationEnabled by remember { mutableStateOf(notificationManager.isStatusEnabled()) }
@@ -2198,7 +2198,7 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
                 fontSize = 12.sp
             )
         } }
-        item { SettingsGroup(if (fa) "ویجت‌های صفحه اصلی" else "HOME SCREEN WIDGETS") {
+        if (!isTelevision) item { SettingsGroup(if (fa) "ویجت‌های صفحه اصلی" else "HOME SCREEN WIDGETS") {
             Text(
                 if (fa) "سه اندازهٔ کاربردی برای نمایش وضعیت دستگاه روی صفحهٔ اصلی. برای افزودن، یکی از گزینه‌ها را بزن و جای ویجت را در لانچر تأیید کن."
                 else "Three useful sizes for your home screen. Choose a widget and confirm its placement in your launcher.",
