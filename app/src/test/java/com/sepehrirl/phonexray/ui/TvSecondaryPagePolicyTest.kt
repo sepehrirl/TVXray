@@ -33,4 +33,21 @@ class TvSecondaryPagePolicyTest {
         assertEquals(48, tvReportActionMinimumHeightDp(false))
         assertEquals(72, tvReportActionMinimumHeightDp(true))
     }
+    @Test
+    fun deviceDetailsTabsHaveVisibleTvFocusAndRemoteSizedTargets() {
+        assertEquals(0, tvDeviceDetailsTabFocusBorderWidthDp(false, true))
+        assertEquals(0, tvDeviceDetailsTabFocusBorderWidthDp(true, false))
+        assertEquals(3, tvDeviceDetailsTabFocusBorderWidthDp(true, true))
+        assertEquals(48, tvDeviceDetailsTabMinimumHeightDp(false))
+        assertEquals(72, tvDeviceDetailsTabMinimumHeightDp(true))
+    }
+
+    @Test
+    fun storageBenchmarkActionHasVisibleTvFocusAndRemoteSizedTarget() {
+        assertEquals(0, tvBenchmarkActionFocusBorderWidthDp(false, true))
+        assertEquals(0, tvBenchmarkActionFocusBorderWidthDp(true, false))
+        assertEquals(3, tvBenchmarkActionFocusBorderWidthDp(true, true))
+        assertEquals(48, tvBenchmarkActionMinimumHeightDp(false))
+        assertEquals(72, tvBenchmarkActionMinimumHeightDp(true))
+    }
 }
