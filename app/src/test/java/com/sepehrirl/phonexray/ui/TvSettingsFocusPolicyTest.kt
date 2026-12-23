@@ -45,4 +45,22 @@ class TvSettingsFocusPolicyTest {
         assertEquals(0, tvAiComposerMinimumHeightDp(false))
         assertEquals(64, tvAiComposerMinimumHeightDp(true))
     }
+    @Test
+    fun aiSendActionHasVisibleRemoteFocusAndComfortableTarget() {
+        assertEquals(0, tvAiSendActionFocusBorderWidthDp(false, true))
+        assertEquals(0, tvAiSendActionFocusBorderWidthDp(true, false))
+        assertEquals(3, tvAiSendActionFocusBorderWidthDp(true, true))
+        assertEquals(50, tvAiSendActionMinimumSizeDp(false))
+        assertEquals(64, tvAiSendActionMinimumSizeDp(true))
+    }
+
+    @Test
+    fun aiJumpToLatestActionHasVisibleRemoteFocusAndComfortableTarget() {
+        assertEquals(0, tvAiJumpActionFocusBorderWidthDp(false, true))
+        assertEquals(0, tvAiJumpActionFocusBorderWidthDp(true, false))
+        assertEquals(3, tvAiJumpActionFocusBorderWidthDp(true, true))
+        assertEquals(44, tvAiJumpActionMinimumSizeDp(false))
+        assertEquals(64, tvAiJumpActionMinimumSizeDp(true))
+    }
+
 }
