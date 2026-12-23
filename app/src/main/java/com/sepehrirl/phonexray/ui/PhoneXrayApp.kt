@@ -2403,16 +2403,30 @@ private fun formatBytes(bytes: Long): String {
 
 
 @Composable
-private fun SettingsChoice(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun SettingsChoice(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    isTelevision: Boolean = false
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val focusShape = RoundedCornerShape(14.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .onFocusChanged { isFocused = it.isFocused }
+            .then(
+                if (tvSettingsChoiceFocusEnabled(isTelevision) && isFocused) {
+                    Modifier.border(3.dp, MaterialTheme.colorScheme.primary, focusShape)
+                } else Modifier
+            )
             .selectable(
                 selected = selected,
                 role = Role.RadioButton,
                 onClick = onClick
             )
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .heightIn(min = if (isTelevision) 64.dp else 48.dp)
+            .padding(horizontal = 8.dp, vertical = if (isTelevision) 10.dp else 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         RadioButton(
@@ -2485,11 +2499,11 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = settingsHorizontalPadding,
-            top = 18.dp,
+            top = if (isTelevision) 28.dp else 18.dp,
             end = settingsHorizontalPadding,
             bottom = settingsBottomPadding
         ),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(if (isTelevision) 18.dp else 12.dp)
     ) {
         item {
             Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface)), RoundedCornerShape(26.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -2499,13 +2513,13 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
             }
         }
         item { SettingsGroup(if (fa) "زبان برنامه" else "APP LANGUAGE") {
-            SettingsChoice(if (fa) "فارسی" else "Persian", preferences.language == AppLanguage.PERSIAN) { viewModel.setLanguage(AppLanguage.PERSIAN) }
-            SettingsChoice(if (fa) "انگلیسی" else "English", preferences.language == AppLanguage.ENGLISH) { viewModel.setLanguage(AppLanguage.ENGLISH) }
+            SettingsChoice(if (fa) "فارسی" else "Persian", preferences.language == AppLanguage.PERSIAN) { viewModel.setLanguage(AppLanguage.PERSIAN) , isTelevision = isTelevision) }
+            SettingsChoice(if (fa) "انگلیسی" else "English", preferences.language == AppLanguage.ENGLISH) { viewModel.setLanguage(AppLanguage.ENGLISH) , isTelevision = isTelevision) }
         } }
         item { SettingsGroup(if (fa) "ظاهر برنامه" else "APPEARANCE") {
-            SettingsChoice(if (fa) "تیره" else "Dark", preferences.themeMode == AppThemeMode.DARK) { viewModel.setTheme(AppThemeMode.DARK) }
-            SettingsChoice(if (fa) "روشن" else "Light", preferences.themeMode == AppThemeMode.LIGHT) { viewModel.setTheme(AppThemeMode.LIGHT) }
-            SettingsChoice(if (fa) "مطابق سیستم" else "Follow system", preferences.themeMode == AppThemeMode.SYSTEM) { viewModel.setTheme(AppThemeMode.SYSTEM) }
+            SettingsChoice(if (fa) "تیره" else "Dark", preferences.themeMode == AppThemeMode.DARK) { viewModel.setTheme(AppThemeMode.DARK) , isTelevision = isTelevision) }
+            SettingsChoice(if (fa) "روشن" else "Light", preferences.themeMode == AppThemeMode.LIGHT) { viewModel.setTheme(AppThemeMode.LIGHT) , isTelevision = isTelevision) }
+            SettingsChoice(if (fa) "مطابق سیستم" else "Follow system", preferences.themeMode == AppThemeMode.SYSTEM) { viewModel.setTheme(AppThemeMode.SYSTEM) , isTelevision = isTelevision) }
         } }
         item { SettingsGroup(if (fa) "اعلان‌ها و هشدارهای دستگاه" else "DEVICE NOTIFICATIONS & ALERTS") {
             Text(
