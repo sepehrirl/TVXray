@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "PhoneXray"
+rootProject.name = "TVXray"
 include(":app")
