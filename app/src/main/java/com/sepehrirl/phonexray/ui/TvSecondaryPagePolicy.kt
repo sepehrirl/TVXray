@@ -5,3 +5,9 @@ internal fun tvSecondaryActionFocusBorderWidthDp(isTelevision: Boolean, isFocuse
 
 internal fun tvSecondaryActionMinimumHeightDp(isTelevision: Boolean): Int =
     if (isTelevision) 72 else 56
+
+internal fun tvNavigationMenuItemFocusBorderWidthDp(isTelevision: Boolean, isFocused: Boolean): Int =
+    if (isTelevision && isFocused) 3 else 0
+
+internal fun tvNavigationMenuItemMinimumHeightDp(isTelevision: Boolean): Int =
+    if (isTelevision) 72 else 56
