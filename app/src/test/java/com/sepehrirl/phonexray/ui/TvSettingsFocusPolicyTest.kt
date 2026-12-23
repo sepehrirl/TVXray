@@ -14,4 +14,19 @@ class TvSettingsFocusPolicyTest {
     fun settingsChoicesDoNotEnableTvFocusStylingOnPhone() {
         assertFalse(tvSettingsChoiceFocusEnabled(isTelevision = false))
     }
+
+    @Test
+    fun aiPromptCardsExposeRemoteFocusAndComfortableTargets() {
+        assertEquals(0, tvAiPromptFocusBorderWidthDp(false, true))
+        assertEquals(0, tvAiPromptFocusBorderWidthDp(true, false))
+        assertEquals(3, tvAiPromptFocusBorderWidthDp(true, true))
+        assertEquals(56, tvAiPromptMinimumHeightDp(false))
+        assertEquals(72, tvAiPromptMinimumHeightDp(true))
+    }
+
+    @Test
+    fun aiComposerUsesRemoteFriendlyMinimumHeightOnlyOnTv() {
+        assertEquals(0, tvAiComposerMinimumHeightDp(false))
+        assertEquals(64, tvAiComposerMinimumHeightDp(true))
+    }
 }
