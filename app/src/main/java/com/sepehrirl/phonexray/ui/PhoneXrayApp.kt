@@ -249,8 +249,31 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
     val fa = preferences.language == AppLanguage.PERSIAN
     val layoutDirection = LocalLayoutDirection.current
     val backTarget = floatingNavigationBackTarget(selectedTab)
-    BackHandler(enabled = isToolsMenuExpanded || selectedTab != 0) {
-        if (isToolsMenuExpanded) {
+    // Dialogs own their Back dismissal; this handler resolves the TV navigation shell.
+    val resolvedTvBackAction = tvBackAction(
+        isTelevision = isTelevision,
+        overlayVisible = false,
+        toolsExpanded = isToolsMenuExpanded,
+        selectedTab = selectedTab
+    )
+    BackHandler(
+        enabled = if (isTelevision) {
+            resolvedTvBackAction != TvBackAction.NO_OP
+        } else {
+            isToolsMenuExpanded || selectedTab != 0
+        }
+    ) {
+        if (isTelevision) {
+            when (resolvedTvBackAction) {
+                TvBackAction.DISMISS_OVERLAY,
+                TvBackAction.NO_OP -> Unit
+                TvBackAction.COLLAPSE_TOOLS -> isToolsMenuExpanded = false
+                TvBackAction.NAVIGATE_HOME -> {
+                    healthAnalysisRequested = false
+                    selectedTab = if (selectedTab == 10) aiReturnTarget(aiReturnTab) else backTarget
+                }
+            }
+        } else if (isToolsMenuExpanded) {
             isToolsMenuExpanded = false
         } else {
             healthAnalysisRequested = false
