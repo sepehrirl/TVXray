@@ -1,0 +1,122 @@
+name: Android CI
+
+on:
+  push:
+    branches: [main, refactor/unified-device-details, feat/ai-assistant-context-v2, feat/ai-per-chat-device-consent-suggestions, fix/ai-grounded-persian-responses]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Verify declared Android permissions
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse("app/src/main/AndroidManifest.xml").getroot()
+          android = "{http://schemas.android.com/apk/res/android}"
+          found = {e.get(android + "name") for e in root if e.tag == "uses-permission"}
+          allowed = {"android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "android.permission.POST_NOTIFICATIONS"}
+          if found != allowed:
+              raise SystemExit("Unexpected Android permissions declared in manifest: " + repr(found))
+          print("Only the documented network and notification permissions are declared.")
+          PY
+
+      - name: Run unit tests
+        run: gradle testDebugUnitTest --no-daemon
+
+      - name: Run Android Lint
+        run: gradle lintDebug --no-daemon
+
+      - name: Assemble debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Verify merged Android manifest
+        shell: bash
+        run: |
+          merged_manifest="$(find app/build/intermediates -type f -name AndroidManifest.xml -print | grep -E '/merged_manifest(s)?/' | head -n 1 || true)"
+          if [ -z "$merged_manifest" ]; then
+            echo "Merged debug manifest was not found."
+            exit 1
+          fi
+          echo "Merged manifest path: $merged_manifest"
+          if [ -f app/build/outputs/logs/manifest-merger-debug-report.txt ]; then
+            echo "Manifest merger report:"
+            cat app/build/outputs/logs/manifest-merger-debug-report.txt
+          fi
+          python3 - "$merged_manifest" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          android = "{http://schemas.android.com/apk/res/android}"
+          root = ET.parse(sys.argv[1]).getroot()
+          permission_tags = {
+              "uses-permission",
+              "uses-permission-sdk-23",
+              "uses-permission-sdk-m",
+          }
+          found = [
+              element.get(android + "name", element.tag)
+              for element in root
+              if element.tag in permission_tags
+          ]
+          package_name = root.get("package", "")
+          expected_permission = f"{package_name}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+          declared_permissions = {
+              element.get(android + "name"): element.get(android + "protectionLevel")
+              for element in root.findall("permission")
+          }
+          allowed_permissions = {expected_permission, "android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "android.permission.POST_NOTIFICATIONS"}
+          unexpected = set(found) - allowed_permissions
+          if unexpected or "android.permission.INTERNET" not in found or "android.permission.ACCESS_NETWORK_STATE" not in found:
+              print("Unexpected or missing permissions in merged manifest:", ", ".join(found))
+              raise SystemExit(1)
+          if expected_permission in found and declared_permissions.get(expected_permission) != "signature":
+              print("AndroidX receiver permission must be declared with signature protection.")
+              raise SystemExit(1)
+
+          app = root.find("application")
+          if app is None or app.get(android + "allowBackup") != "false":
+              print("Merged manifest must keep application allowBackup=false.")
+              raise SystemExit(1)
+
+          providers = app.findall("provider")
+          file_providers = [
+              provider for provider in providers
+              if provider.get(android + "name") == "androidx.core.content.FileProvider"
+          ]
+          if len(file_providers) != 1 or file_providers[0].get(android + "exported") != "false":
+              print("FileProvider must exist exactly once and remain non-exported.")
+              raise SystemExit(1)
+
+          print("Merged manifest verified: only documented network/notification permissions, backup disabled, FileProvider non-exported.")
+          PY
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhoneXray-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
