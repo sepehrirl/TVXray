@@ -316,7 +316,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
             ) { tab ->
                 val pageModifier = Modifier.padding(padding)
                 when (tab) {
-                    0 -> if (snapshot == null) LoadingPanel(tr("Scanning device…", fa), pageModifier) else Dashboard(snapshot!!, fa, { aiReturnTab = selectedTab; aiViewModel.refreshStatus(); selectedTab = 10 }, aiStatus, pageModifier)
+                    0 -> if (snapshot == null) LoadingPanel(tr("Scanning device…", fa), pageModifier) else Dashboard(snapshot!!, fa, { aiReturnTab = selectedTab; aiViewModel.refreshStatus(); selectedTab = 10 }, aiStatus, pageModifier, isTelevision)
                     1 -> SensorLab(sensors, fa, pageModifier)
                     2 -> display?.let { DisplayDiagnosticsScreen(it, fa, pageModifier) } ?: LoadingPanel(tr("Reading display specifications…", fa), pageModifier)
                     3 -> battery?.let { BatteryDiagnosticsScreen(it, fa, pageModifier) } ?: LoadingPanel(if (fa) "در حال خواندن وضعیت باتری و دما…" else "Reading battery and thermal status…", pageModifier)
@@ -1381,8 +1381,12 @@ private fun DisplayReadingCard(title: String, reading: DiagnosticReading<String>
 }
 
 @Composable
-private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, onOpenAi: () -> Unit, aiStatus: AiServiceStatus, modifier: Modifier = Modifier) {
+private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, onOpenAi: () -> Unit, aiStatus: AiServiceStatus, modifier: Modifier = Modifier, isTelevision: Boolean = false) {
     val fa = isPersian
+    if (isTelevision) {
+        TvDashboard(snapshot, fa, onOpenAi, aiStatus, modifier)
+        return
+    }
     val cards = listOf(
         "Processor cores" to snapshot.processorCores,
         "Total memory" to snapshot.totalMemoryBytes,
@@ -1503,6 +1507,241 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, onOpenAi: ()
             Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f), RoundedCornerShape(16.dp)).padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
                 Icon(Icons.Default.Description, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Text(tr("Values come from Android public APIs. Restricted or unavailable data is never guessed.", fa), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun TvDashboard(
+    snapshot: DeviceSnapshot,
+    isPersian: Boolean,
+    onOpenAi: () -> Unit,
+    aiStatus: AiServiceStatus,
+    modifier: Modifier = Modifier
+) {
+    val fa = isPersian
+    val deviceName = listOfNotNull(snapshot.manufacturer.value, snapshot.model.value)
+        .joinToString(" ")
+        .ifBlank { tr("Unknown device", fa) }
+    val batteryValue = snapshot.batteryPercent.value?.let { "$it%" } ?: "—"
+    val cards = listOf(
+        "Processor cores" to snapshot.processorCores,
+        "Total memory" to snapshot.totalMemoryBytes,
+        "Available memory" to snapshot.availableMemoryBytes,
+        "Total storage" to snapshot.storageTotalBytes,
+        "Free storage" to snapshot.storageFreeBytes,
+        "Battery" to snapshot.batteryPercent,
+        "Battery temperature" to snapshot.batteryTemperatureCelsius,
+        "Sensors" to snapshot.sensorCount,
+        "Thermal status" to snapshot.thermalStatus
+    )
+
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val columns = TvDashboardLayoutPolicy.metricColumns(maxWidth.value.toInt())
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = 40.dp,
+                end = 40.dp,
+                top = 28.dp,
+                bottom = 36.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(22.dp)
+        ) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalAlignment = Alignment.Stretch
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(
+                                        MaterialTheme.colorScheme.surfaceVariant,
+                                        MaterialTheme.colorScheme.surface
+                                    )
+                                ),
+                                RoundedCornerShape(28.dp)
+                            )
+                            .padding(28.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            if (fa) "وضعیت دستگاه" else "DEVICE STATUS",
+                            color = MaterialTheme.colorScheme.primary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.2.sp
+                        )
+                        Text(
+                            deviceName,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSize = 30.sp,
+                            lineHeight = 38.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            (if (fa) "اندروید " else "Android ") +
+                                (snapshot.androidVersion.value ?: tr("Unavailable", fa)) +
+                                "  •  API " + (snapshot.apiLevel.value?.toString() ?: "—"),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 16.sp
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(36.dp)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    if (fa) "شارژ باتری" else "BATTERY LEVEL",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    batteryValue,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontSize = 28.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    if (fa) "حسگرهای شناسایی‌شده" else "SENSORS DETECTED",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    snapshot.sensorCount.value?.toString() ?: "—",
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontSize = 28.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+
+                    var aiFocused by remember { mutableStateOf(false) }
+                    Column(
+                        modifier = Modifier
+                            .widthIn(min = 300.dp, max = 360.dp)
+                            .fillMaxWidth()
+                            .onFocusChanged { aiFocused = it.isFocused }
+                            .then(
+                                if (aiFocused) Modifier.border(
+                                    3.dp,
+                                    MaterialTheme.colorScheme.primary,
+                                    RoundedCornerShape(28.dp)
+                                ) else Modifier
+                            )
+                            .background(
+                                MaterialTheme.colorScheme.surfaceVariant,
+                                RoundedCornerShape(28.dp)
+                            )
+                            .clickable(role = Role.Button, onClick = onOpenAi)
+                            .padding(24.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.AutoAwesome,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(34.dp)
+                        )
+                        Text(
+                            if (fa) "دستیار هوشمند TVXray" else "TVXray AI Assistant",
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            if (fa) "درباره دستگاه Android TV سؤال بپرس و اطلاعاتش را تحلیل کن."
+                            else "Ask questions and explore the Android TV device diagnostics.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 14.sp,
+                            lineHeight = 21.sp
+                        )
+                        Text(
+                            when (aiStatus) {
+                                AiServiceStatus.CHECKING -> if (fa) "در حال بررسی اتصال…" else "Checking connection…"
+                                AiServiceStatus.OFFLINE -> if (fa) "اینترنت قطع است" else "Internet unavailable"
+                                AiServiceStatus.SERVICE_UNAVAILABLE -> if (fa) "سرویس فعلاً در دسترس نیست" else "Service unavailable"
+                                AiServiceStatus.READY -> if (fa) "سرویس متصل است" else "Service reachable"
+                                AiServiceStatus.SENDING -> if (fa) "در حال پاسخ‌گویی…" else "Generating…"
+                                AiServiceStatus.ERROR -> if (fa) "خطای موقت" else "Temporary error"
+                            },
+                            color = if (aiStatus == AiServiceStatus.READY) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(
+                        if (fa) "نمای کلی سخت‌افزار" else "HARDWARE OVERVIEW",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.1.sp
+                    )
+                    Text(
+                        if (fa) "شاخص‌های دستگاه" else "Device metrics",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            items(cards.chunked(columns)) { row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    row.forEach { (title, reading) ->
+                        DashboardMetricCard(
+                            title = tr(title, fa),
+                            reading = reading,
+                            isPersian = fa,
+                            modifier = Modifier.weight(1f).heightIn(min = 156.dp)
+                        )
+                    }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                            RoundedCornerShape(18.dp)
+                        )
+                        .padding(18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Icon(
+                        Icons.Default.Description,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        if (fa) "این اطلاعات مربوط به دستگاه Android TV یا TV Box است و لزوماً مشخصات پنل تلویزیون متصل را نشان نمی‌دهد."
+                        else "These readings describe the Android TV device or TV box. They do not necessarily describe the connected television panel.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 13.sp,
+                        lineHeight = 20.sp
+                    )
+                }
             }
         }
     }
