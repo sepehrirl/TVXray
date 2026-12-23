@@ -78,6 +78,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
@@ -745,8 +746,21 @@ private fun AiSuggestedPrompts(
         suggestions.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEach { suggestion ->
+                    var isFocused by remember { mutableStateOf(false) }
                     Surface(
-                        modifier = Modifier.weight(1f).clickable { onSelect(suggestion.text) },
+                        modifier = Modifier.weight(1f)
+                            .onFocusChanged { isFocused = it.isFocused }
+                            .then(
+                                if (tvAiSuggestionFocusBorderWidthDp(isTelevision, isFocused) > 0) {
+                                    Modifier.border(
+                                        tvAiSuggestionFocusBorderWidthDp(isTelevision, isFocused).dp,
+                                        MaterialTheme.colorScheme.primary,
+                                        RoundedCornerShape(15.dp)
+                                    )
+                                } else Modifier
+                            )
+                            .sizeIn(minHeight = tvAiSuggestionMinimumHeightDp(isTelevision).dp)
+                            .clickable { onSelect(suggestion.text) },
                         shape = RoundedCornerShape(15.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f),
                         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
