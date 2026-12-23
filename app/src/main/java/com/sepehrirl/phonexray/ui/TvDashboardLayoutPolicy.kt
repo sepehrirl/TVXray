@@ -6,4 +6,10 @@ internal object TvDashboardLayoutPolicy {
         widthDp >= 760 -> 2
         else -> 1
     }
+
+    fun horizontalPaddingDp(widthDp: Int): Int = when {
+        widthDp >= 1100 -> 40
+        widthDp >= 760 -> 32
+        else -> 24
+    }
 }
