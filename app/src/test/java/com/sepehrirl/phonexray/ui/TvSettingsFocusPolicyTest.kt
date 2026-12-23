@@ -63,4 +63,22 @@ class TvSettingsFocusPolicyTest {
         assertEquals(64, tvAiJumpActionMinimumSizeDp(true))
     }
 
+    @Test
+    fun settingsSwitchesExposeRemoteFocusAndComfortableTargets() {
+        assertEquals(0, tvSettingsSwitchFocusBorderWidthDp(false, true))
+        assertEquals(0, tvSettingsSwitchFocusBorderWidthDp(true, false))
+        assertEquals(3, tvSettingsSwitchFocusBorderWidthDp(true, true))
+        assertEquals(48, tvSettingsSwitchMinimumHeightDp(false))
+        assertEquals(64, tvSettingsSwitchMinimumHeightDp(true))
+    }
+
+    @Test
+    fun settingsActionsExposeRemoteFocusAndComfortableTargets() {
+        assertEquals(0, tvSettingsActionFocusBorderWidthDp(false, true))
+        assertEquals(0, tvSettingsActionFocusBorderWidthDp(true, false))
+        assertEquals(3, tvSettingsActionFocusBorderWidthDp(true, true))
+        assertEquals(48, tvSettingsActionMinimumHeightDp(false))
+        assertEquals(64, tvSettingsActionMinimumHeightDp(true))
+    }
+
 }
