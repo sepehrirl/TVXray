@@ -581,7 +581,7 @@ private fun HealthHistoryCard(
             }
             IconButton(
                 onClick = onDelete,
-                modifier = healthActionFocusModifier(isTelevision, deleteFocused)
+                modifier = healthHistoryActionFocusModifier(isTelevision, deleteFocused)
                     .onFocusChanged { deleteFocused = it.isFocused }
             ) {
                 Icon(Icons.Default.Delete, contentDescription = if (isPersian) "حذف بررسی" else "Delete assessment")
@@ -600,3 +600,13 @@ private fun healthActionFocusModifier(isTelevision: Boolean, isFocused: Boolean)
             RoundedCornerShape(14.dp)
         )
         .heightIn(min = tvHealthActionMinimumHeightDp(isTelevision).dp)
+
+@Composable
+private fun healthHistoryActionFocusModifier(isTelevision: Boolean, isFocused: Boolean): Modifier =
+    Modifier
+        .border(
+            tvHealthHistoryActionFocusBorderWidthDp(isTelevision, isFocused).dp,
+            MaterialTheme.colorScheme.primary,
+            CircleShape
+        )
+        .heightIn(min = tvHealthHistoryActionMinimumHeightDp(isTelevision).dp)
