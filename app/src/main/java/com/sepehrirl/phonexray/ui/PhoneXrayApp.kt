@@ -370,7 +370,8 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                     10 -> PhoneXrayAiScreen(
                         aiViewModel,
                         fa,
-                        remember(report, advanced, sensors, storageBenchmark) {
+                        isTelevision = isTelevision,
+                        diagnosticsContext = remember(report, advanced, sensors, storageBenchmark) {
                             buildAiDeviceContext(report, advanced, sensors, storageBenchmark).orEmpty()
                         },
                         onBack = { healthAnalysisRequested = false; selectedTab = aiReturnTarget(aiReturnTab) },
