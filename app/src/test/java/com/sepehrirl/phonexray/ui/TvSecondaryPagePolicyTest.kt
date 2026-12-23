@@ -112,4 +112,27 @@ class TvSecondaryPagePolicyTest {
         assertEquals(16, tvHardwareFeaturePanelPaddingDp(false))
         assertEquals(24, tvHardwareFeaturePanelPaddingDp(true))
     }
+
+    @Test
+    fun systemReadingsShowVisibleRemoteFocusAndReadableTargets() {
+        assertEquals(0, tvSystemReadingFocusBorderWidthDp(false, true))
+        assertEquals(0, tvSystemReadingFocusBorderWidthDp(true, false))
+        assertEquals(3, tvSystemReadingFocusBorderWidthDp(true, true))
+        assertEquals(48, tvSystemReadingMinimumHeightDp(false))
+        assertEquals(80, tvSystemReadingMinimumHeightDp(true))
+    }
+
+    @Test
+    fun systemIntelligenceUsesTvSpacingWithoutChangingPhoneLayout() {
+        assertEquals(18, tvSystemIntelligenceHorizontalPaddingDp(false, 1280))
+        assertEquals(20, tvSystemIntelligenceHorizontalPaddingDp(true, 720))
+        assertEquals(32, tvSystemIntelligenceHorizontalPaddingDp(true, 960))
+        assertEquals(48, tvSystemIntelligenceHorizontalPaddingDp(true, 1280))
+        assertEquals(18, tvSystemIntelligenceTopPaddingDp(false))
+        assertEquals(28, tvSystemIntelligenceTopPaddingDp(true))
+        assertEquals(112, tvSystemIntelligenceBottomPaddingDp(false))
+        assertEquals(32, tvSystemIntelligenceBottomPaddingDp(true))
+        assertEquals(12, tvSystemIntelligenceItemSpacingDp(false))
+        assertEquals(18, tvSystemIntelligenceItemSpacingDp(true))
+    }
 }
