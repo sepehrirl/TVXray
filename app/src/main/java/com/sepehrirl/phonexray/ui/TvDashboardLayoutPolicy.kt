@@ -7,6 +7,8 @@ internal object TvDashboardLayoutPolicy {
         else -> 1
     }
 
+    fun quickAccessColumns(widthDp: Int): Int = if (widthDp >= 1100) 4 else 2
+
     fun horizontalPaddingDp(widthDp: Int): Int = when {
         widthDp >= 1100 -> 40
         widthDp >= 760 -> 32
