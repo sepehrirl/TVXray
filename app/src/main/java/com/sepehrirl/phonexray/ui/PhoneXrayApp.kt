@@ -2414,7 +2414,23 @@ private fun SettingsScreen(preferences: AppPreferences, viewModel: AppPreference
     var showDeviceContextConsent by rememberSaveable { mutableStateOf(false) }
     val includeDeviceContext by aiViewModel.includeDiagnostics.collectAsStateWithLifecycle()
     val fa = preferences.language == AppLanguage.PERSIAN
-    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val availableWidthDp = context.resources.configuration.screenWidthDp
+    val settingsHorizontalPadding = if (isTelevision) {
+        tvDisplayHorizontalPaddingDp(availableWidthDp).dp
+    } else {
+        18.dp
+    }
+    val settingsBottomPadding = tvSettingsBottomPaddingDp(isTelevision).dp
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = settingsHorizontalPadding,
+            top = 18.dp,
+            end = settingsHorizontalPadding,
+            bottom = settingsBottomPadding
+        ),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         item {
             Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface)), RoundedCornerShape(26.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(if (fa) "شخصی‌سازی" else "PERSONALIZATION", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
