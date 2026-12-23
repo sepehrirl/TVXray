@@ -26,4 +26,11 @@ class TvNavigationLayoutPolicyTest {
         assertEquals(160, tvToolsMenuStartInsetDp(widthDp = 720))
         assertEquals(180, tvToolsMenuStartInsetDp(widthDp = 900))
     }
+
+    @Test
+    fun topBarUsesTheSameResponsiveInsetAsPageContent() {
+        assertEquals(156, tvNavigationTopBarInsetDp(widthDp = 720))
+        assertEquals(176, tvNavigationTopBarInsetDp(widthDp = 900))
+        assertEquals(176, tvNavigationTopBarInsetDp(widthDp = 1280))
+    }
 }
