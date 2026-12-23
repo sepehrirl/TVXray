@@ -252,7 +252,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                             Icon(Icons.Default.Memory, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                            Text("PhoneXray", fontWeight = FontWeight.ExtraBold, fontSize = 19.sp, letterSpacing = (-0.4).sp)
+                            Text("TVXray", fontWeight = FontWeight.ExtraBold, fontSize = 19.sp, letterSpacing = (-0.4).sp)
                             Text(if (fa) "آزمایشگاه هوشمند سخت‌افزار" else "HARDWARE INTELLIGENCE", fontSize = 9.sp, letterSpacing = 1.15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
                         }
                     }
@@ -290,7 +290,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                                 )
                             ) { -direction * it / 16 })
                 },
-                label = "PhoneXray page transition"
+                label = "TVXray page transition"
             ) { tab ->
                 val pageModifier = Modifier.padding(padding)
                 when (tab) {
