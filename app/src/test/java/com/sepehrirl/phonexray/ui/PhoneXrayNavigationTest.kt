@@ -78,4 +78,14 @@ class PhoneXrayNavigationTest {
             assertEquals(4, tvNavigationDestinationForTab(tab))
         }
     }
+    @Test
+    fun tvNavigationFocusReturnsToTheSelectedPrimaryDestination() {
+        assertEquals(0, tvNavigationFocusTargetForTab(0))
+        assertEquals(10, tvNavigationFocusTargetForTab(10))
+        assertEquals(11, tvNavigationFocusTargetForTab(11))
+        listOf(1, 2, 3, 4, 5, 6, 7, 8, 9).forEach { tab ->
+            assertEquals(4, tvNavigationFocusTargetForTab(tab))
+        }
+    }
+
 }
