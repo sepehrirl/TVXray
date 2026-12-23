@@ -86,6 +86,8 @@ class PhoneXrayNavigationTest {
         listOf(1, 2, 3, 4, 5, 6, 7, 8, 9).forEach { tab ->
             assertEquals(4, tvNavigationFocusTargetForTab(tab))
         }
+        assertEquals(4, tvNavigationFocusTargetForTab(0, toolsCollapsedWithoutNavigation = true))
+        assertEquals(4, tvNavigationFocusTargetForTab(10, toolsCollapsedWithoutNavigation = true))
     }
 
 }
