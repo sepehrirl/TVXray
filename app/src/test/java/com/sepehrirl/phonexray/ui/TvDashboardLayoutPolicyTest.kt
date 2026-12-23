@@ -5,6 +5,21 @@ import org.junit.Test
 
 class TvDashboardLayoutPolicyTest {
     @Test
+    fun compactTvWidthUsesComfortableSafeMargins() {
+        assertEquals(24, TvDashboardLayoutPolicy.horizontalPaddingDp(widthDp = 720))
+    }
+
+    @Test
+    fun standardTvWidthUsesBalancedSafeMargins() {
+        assertEquals(32, TvDashboardLayoutPolicy.horizontalPaddingDp(widthDp = 900))
+    }
+
+    @Test
+    fun wideTvWidthUsesExpandedSafeMargins() {
+        assertEquals(40, TvDashboardLayoutPolicy.horizontalPaddingDp(widthDp = 1280))
+    }
+
+    @Test
     fun compactTvWidthUsesTwoMetricColumns() {
         assertEquals(2, TvDashboardLayoutPolicy.metricColumns(widthDp = 900))
     }
