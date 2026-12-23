@@ -1517,7 +1517,7 @@ private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, isPersian: Boole
         }
         item { Text(if (fa) "جزئیات فنی" else "TECHNICAL DETAILS", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }
         items(readings, key = { it.first }) { (title, reading) ->
-            DisplayReadingCard(tr(title, fa), reading, fa)
+            DisplayReadingCard(tr(title, fa), reading, fa, isTelevision)
         }
         item {
             Text(tr("Refresh rates are reported by Android. The active rate can change dynamically due to system policy, power mode, and display content.", fa), color = MaterialTheme.colorScheme.outline, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(vertical = 8.dp))
@@ -1533,7 +1533,7 @@ private fun DisplayReadingCard(title: String, reading: DiagnosticReading<String>
             .onFocusChanged { isFocused = it.isFocused }
             .border(tvDisplayDetailFocusBorderWidthDp(isTelevision, isFocused).dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(20.dp))
             .heightIn(min = tvDisplayDetailMinimumHeightDp(isTelevision).dp)
-            .focusable()
+            .then(if (isTelevision) Modifier.focusable() else Modifier)
     ) {
         DiagnosticValueCard(
             title = tr(title, isPersian),
