@@ -1181,7 +1181,7 @@ private fun DeviceDetailsHub(
         when (selectedSection) {
             0 -> system?.let { SystemIntelligenceScreen(it, isPersian, Modifier.weight(1f)) }
                 ?: LoadingPanel(if (isPersian) "در حال دریافت اطلاعات سیستم…" else "Loading system details…", Modifier.weight(1f))
-            1 -> hardware?.let { HardwareDiagnosticsScreen(it, isPersian, Modifier.weight(1f)) }
+            1 -> hardware?.let { HardwareDiagnosticsScreen(it, isPersian, Modifier.weight(1f), isTelevision) }
                 ?: LoadingPanel(if (isPersian) "در حال دریافت اطلاعات سخت‌افزار…" else "Loading hardware details…", Modifier.weight(1f))
             else -> advanced?.let {
                 AdvancedDiagnosticsScreen(it, benchmark, isPersian, onRunBenchmark, Modifier.weight(1f), isTelevision)
@@ -1251,7 +1251,7 @@ private fun AdvancedDiagnosticsScreen(
 }
 
 @Composable
-private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, isPersian: Boolean, modifier: Modifier = Modifier) {
+private fun HardwareDiagnosticsScreen(snapshot: HardwareSnapshot, isPersian: Boolean, modifier: Modifier = Modifier, isTelevision: Boolean = false) {
     val fa = isPersian
     val readings = listOf(
         "System-on-chip model" to snapshot.socModel,
