@@ -63,6 +63,7 @@ internal fun TvNavigationRail(
     onNavigate: (Int) -> Unit,
     onToggleTools: () -> Unit,
     toolsExpanded: Boolean,
+    toolsMenuFocusRequester: FocusRequester? = null,
     modifier: Modifier = Modifier
 ) {
     // Restore the last focused rail item when focus returns from page content.
@@ -70,7 +71,7 @@ internal fun TvNavigationRail(
     val homeFocusRequester = remember { FocusRequester() }
     val aiFocusRequester = remember { FocusRequester() }
     val healthFocusRequester = remember { FocusRequester() }
-    val toolsFocusRequester = remember { FocusRequester() }
+    val toolsFocusRequester = toolsMenuFocusRequester ?: remember { FocusRequester() }
     val selectedFocusRequester = when (tvNavigationFocusTargetForTab(selectedTab)) {
         10 -> aiFocusRequester
         11 -> healthFocusRequester
