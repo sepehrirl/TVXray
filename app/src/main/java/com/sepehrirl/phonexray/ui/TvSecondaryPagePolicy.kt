@@ -41,3 +41,15 @@ internal fun tvHealthHistoryActionFocusBorderWidthDp(isTelevision: Boolean, isFo
 
 internal fun tvHealthHistoryActionMinimumHeightDp(isTelevision: Boolean): Int =
     if (isTelevision) 64 else 48
+
+internal fun tvSensorCardFocusBorderWidthDp(isTelevision: Boolean, isFocused: Boolean): Int =
+    if (isTelevision && isFocused) 3 else 0
+
+internal fun tvSensorCardMinimumHeightDp(isTelevision: Boolean): Int =
+    if (isTelevision) 96 else 0
+
+internal fun tvSensorActionFocusBorderWidthDp(isTelevision: Boolean, isFocused: Boolean): Int =
+    if (isTelevision && isFocused) 3 else 0
+
+internal fun tvSensorActionMinimumHeightDp(isTelevision: Boolean): Int =
+    if (isTelevision) 64 else 48
