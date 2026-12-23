@@ -345,8 +345,8 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                 when (tab) {
                     0 -> if (snapshot == null) LoadingPanel(tr("Scanning device…", fa), pageModifier) else Dashboard(snapshot!!, fa, { aiReturnTab = selectedTab; aiViewModel.refreshStatus(); selectedTab = 10 }, aiStatus, pageModifier, isTelevision)
                     1 -> SensorLab(sensors, fa, pageModifier)
-                    2 -> display?.let { DisplayDiagnosticsScreen(it, fa, pageModifier) } ?: LoadingPanel(tr("Reading display specifications…", fa), pageModifier)
-                    3 -> battery?.let { BatteryDiagnosticsScreen(it, fa, pageModifier) } ?: LoadingPanel(if (fa) "در حال خواندن وضعیت باتری و دما…" else "Reading battery and thermal status…", pageModifier)
+                    2 -> display?.let { DisplayDiagnosticsScreen(it, fa, pageModifier, isTelevision) } ?: LoadingPanel(tr("Reading display specifications…", fa), pageModifier)
+                    3 -> battery?.let { BatteryDiagnosticsScreen(it, fa, pageModifier, isTelevision) } ?: LoadingPanel(if (fa) "در حال خواندن وضعیت باتری و دما…" else "Reading battery and thermal status…", pageModifier)
                     4 -> MoreToolsScreen(fa, pageModifier, isTelevision) { selectedTab = it }
                     5 -> report?.let { DiagnosticReportScreen(it, reportHistory, historyViewModel, fa, pageModifier, isTelevision) } ?: LoadingPanel(tr("Preparing Xray report…", fa), pageModifier)
                     6, 7, 9 -> DeviceDetailsHub(
@@ -798,8 +798,8 @@ private fun DiagnosticReportScreen(report: DiagnosticReport, history: List<Saved
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(start = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 18.dp, top = if (isTelevision) 28.dp else 18.dp, end = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 18.dp, bottom = tvSecondaryPageBottomPaddingDp(isTelevision).dp),
+        verticalArrangement = Arrangement.spacedBy(if (isTelevision) 18.dp else 12.dp)
     ) {
         item {
             Column(
@@ -1031,7 +1031,7 @@ internal fun moreToolsEntries(isPersian: Boolean): List<MoreToolEntry> = if (isP
 @Composable
 private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, isTelevision: Boolean = false, onSelect: (Int) -> Unit) {
     val tools = moreToolsEntries(isPersian)
-    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(start = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 16.dp, top = if (isTelevision) 28.dp else 16.dp, end = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 16.dp, bottom = tvSecondaryPageBottomPaddingDp(isTelevision).dp), verticalArrangement = Arrangement.spacedBy(if (isTelevision) 16.dp else 10.dp)) {
         item {
             Column(
                 Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(24.dp)).padding(20.dp),
@@ -1333,7 +1333,7 @@ private fun LoadingPanel(message: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boolean, modifier: Modifier = Modifier) {
+private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boolean, modifier: Modifier = Modifier, isTelevision: Boolean = false) {
     val fa = isPersian
     val readings = listOf(
         "Charge level" to snapshot.level,
@@ -1355,8 +1355,8 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boole
     )
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(start = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 16.dp, top = if (isTelevision) 28.dp else 14.dp, end = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 16.dp, bottom = tvSecondaryPageBottomPaddingDp(isTelevision).dp),
+        verticalArrangement = Arrangement.spacedBy(if (isTelevision) 18.dp else 12.dp)
     ) {
         item {
             Column(
@@ -1400,7 +1400,7 @@ private fun BatteryDiagnosticsScreen(snapshot: BatterySnapshot, isPersian: Boole
 }
 
 @Composable
-private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, isPersian: Boolean, modifier: Modifier = Modifier) {
+private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, isPersian: Boolean, modifier: Modifier = Modifier, isTelevision: Boolean = false) {
     val fa = isPersian
     val readings = listOf(
         "Physical display mode" to snapshot.resolution,
@@ -1412,8 +1412,8 @@ private fun DisplayDiagnosticsScreen(snapshot: DisplaySnapshot, isPersian: Boole
     )
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(start = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 16.dp, top = if (isTelevision) 28.dp else 14.dp, end = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 16.dp, bottom = tvSecondaryPageBottomPaddingDp(isTelevision).dp),
+        verticalArrangement = Arrangement.spacedBy(if (isTelevision) 18.dp else 12.dp)
     ) {
         item {
             Column(
