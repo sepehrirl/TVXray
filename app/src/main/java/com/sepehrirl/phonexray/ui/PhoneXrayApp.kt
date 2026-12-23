@@ -13,6 +13,7 @@ import com.sepehrirl.phonexray.ai.PhoneXrayAiViewModel
 import com.sepehrirl.phonexray.ai.buildAiDeviceContext
 import com.sepehrirl.phonexray.ui.DeviceHealthViewModel
 import com.sepehrirl.phonexray.ui.DeviceHealthScreen
+import com.sepehrirl.phonexray.ui.TvNavigationRail
 import com.sepehrirl.phonexray.notifications.PhoneXrayNotificationManager
 import com.sepehrirl.phonexray.notifications.NotificationPermissionPolicy
 import android.appwidget.AppWidgetManager
@@ -292,7 +293,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
     ) { padding ->
         Box(Modifier.fillMaxSize()) {
             AnimatedContent(
-                modifier = Modifier.fillMaxSize().hazeSource(hazeState),
+                modifier = Modifier.fillMaxSize().padding(start = if (isTelevision) 176.dp else 0.dp).hazeSource(hazeState),
                 targetState = selectedTab,
                 transitionSpec = {
                     val isForward = targetState > initialState
@@ -373,27 +374,47 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                     )
                 }
 
-                FloatingGlassNavigationBar(
-                    hazeState = hazeState,
-                    selectedTab = selectedTab,
-                    isPersian = fa,
-                    onNavigate = { destination ->
-                        isToolsMenuExpanded = false
-                        if (destination == 10) {
-                            aiReturnTab = selectedTab
-                            aiViewModel.refreshStatus()
-                        }
-                        if (destination != selectedTab) selectedTab = destination
-                    },
-                    onToggleTools = { isToolsMenuExpanded = !isToolsMenuExpanded },
-                    toolsExpanded = isToolsMenuExpanded,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .widthIn(max = 480.dp)
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 10.dp)
-                )
+                if (isTelevision) {
+                    TvNavigationRail(
+                        selectedTab = selectedTab,
+                        isPersian = fa,
+                        onNavigate = { destination ->
+                            isToolsMenuExpanded = false
+                            if (destination == 10) {
+                                aiReturnTab = selectedTab
+                                aiViewModel.refreshStatus()
+                            }
+                            if (destination != selectedTab) selectedTab = destination
+                        },
+                        onToggleTools = { isToolsMenuExpanded = !isToolsMenuExpanded },
+                        toolsExpanded = isToolsMenuExpanded,
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .padding(start = 12.dp, top = 18.dp, bottom = 18.dp)
+                    )
+                } else {
+                    FloatingGlassNavigationBar(
+                        hazeState = hazeState,
+                        selectedTab = selectedTab,
+                        isPersian = fa,
+                        onNavigate = { destination ->
+                            isToolsMenuExpanded = false
+                            if (destination == 10) {
+                                aiReturnTab = selectedTab
+                                aiViewModel.refreshStatus()
+                            }
+                            if (destination != selectedTab) selectedTab = destination
+                        },
+                        onToggleTools = { isToolsMenuExpanded = !isToolsMenuExpanded },
+                        toolsExpanded = isToolsMenuExpanded,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .widthIn(max = 480.dp)
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                    )
+                }
                 ExpandedToolsMenu(
                     hazeState = hazeState,
                     isPersian = fa,
@@ -406,9 +427,11 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                         }
                         if (destination != selectedTab) selectedTab = destination
                     },
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 22.dp, bottom = 86.dp)
+                    modifier = if (isTelevision) {
+                        Modifier.align(Alignment.CenterStart).padding(start = 180.dp)
+                    } else {
+                        Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 86.dp)
+                    }
                 )
             }
         }
