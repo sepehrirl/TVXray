@@ -26,6 +26,21 @@ class TvSettingsFocusPolicyTest {
     }
 
     @Test
+    fun aiFollowUpSuggestionsExposeVisibleRemoteFocusAndComfortableTargets() {
+        assertEquals(0, tvAiSuggestionFocusBorderWidthDp(false, true))
+        assertEquals(0, tvAiSuggestionFocusBorderWidthDp(true, false))
+        assertEquals(3, tvAiSuggestionFocusBorderWidthDp(true, true))
+        assertEquals(48, tvAiSuggestionMinimumHeightDp(false))
+        assertEquals(64, tvAiSuggestionMinimumHeightDp(true))
+    }
+
+    @Test
+    fun settingsChoicesUseComfortableRemoteTargetsWithoutChangingPhoneLayout() {
+        assertEquals(48, tvSettingsChoiceMinimumHeightDp(false))
+        assertEquals(72, tvSettingsChoiceMinimumHeightDp(true))
+    }
+
+    @Test
     fun aiComposerUsesRemoteFriendlyMinimumHeightOnlyOnTv() {
         assertEquals(0, tvAiComposerMinimumHeightDp(false))
         assertEquals(64, tvAiComposerMinimumHeightDp(true))
