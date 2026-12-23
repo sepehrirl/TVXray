@@ -6,17 +6,46 @@ import org.junit.Test
 
 class TvToolsMenuFocusPolicyTest {
     @Test
-    fun televisionRequestsInitialFocusWhenToolsMenuOpens() {
-        assertTrue(tvToolsMenuShouldRequestInitialFocus(isTelevision = true, visible = true))
+    fun televisionRequestsInitialFocusOnlyAfterMenuContentIsComposed() {
+        assertTrue(
+            tvToolsMenuShouldRequestInitialFocus(
+                isTelevision = true,
+                visible = true,
+                contentComposed = true
+            )
+        )
+    }
+
+    @Test
+    fun televisionDoesNotRequestFocusBeforeMenuContentIsComposed() {
+        assertFalse(
+            tvToolsMenuShouldRequestInitialFocus(
+                isTelevision = true,
+                visible = true,
+                contentComposed = false
+            )
+        )
     }
 
     @Test
     fun hiddenToolsMenuDoesNotRequestFocus() {
-        assertFalse(tvToolsMenuShouldRequestInitialFocus(isTelevision = true, visible = false))
+        assertFalse(
+            tvToolsMenuShouldRequestInitialFocus(
+                isTelevision = true,
+                visible = false,
+                contentComposed = true
+            )
+        )
     }
 
     @Test
     fun phoneNavigationDoesNotUseTvToolsFocusPolicy() {
-        assertFalse(tvToolsMenuShouldRequestInitialFocus(isTelevision = false, visible = true))
+        assertFalse(
+            tvToolsMenuShouldRequestInitialFocus(
+                isTelevision = false,
+                visible = true,
+                contentComposed = true
+            )
+        )
     }
 }
