@@ -31,6 +31,15 @@ class MainActivity : ComponentActivity() {
             val preferencesViewModel: AppPreferencesViewModel = viewModel()
             val preferences by preferencesViewModel.preferences.collectAsStateWithLifecycle()
             val context = LocalContext.current
+            val uiModeManager = remember(context) {
+                context.getSystemService(Context.UI_MODE_SERVICE) as UiModeManager
+            }
+            val isTelevision = remember(context, uiModeManager) {
+                TvPlatformPolicy.shouldUseTvUi(
+                    hasLeanbackFeature = context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK),
+                    isTelevisionUiMode = uiModeManager.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
+                )
+            }
             val notificationManager = remember(context) { PhoneXrayNotificationManager(context) }
             PhoneXrayTheme(themeMode = preferences.themeMode) {
                 val diagnosticsViewModel: DiagnosticsViewModel = viewModel()
