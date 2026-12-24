@@ -1,6 +1,8 @@
 package com.sepehrirl.phonexray.ui
 
 internal object TvDashboardLayoutPolicy {
+    fun heroUsesStackedLayout(widthDp: Int): Boolean = widthDp < 760
+
     fun metricColumns(widthDp: Int): Int = when {
         widthDp >= 1100 -> 3
         widthDp >= 760 -> 2
