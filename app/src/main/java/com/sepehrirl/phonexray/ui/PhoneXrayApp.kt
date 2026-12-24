@@ -1349,7 +1349,19 @@ private fun AdvancedDiagnosticsScreen(
         (if (isPersian) "شبکه" else "Network") to snapshot.network,
         (if (isPersian) "حافظه ذخیره‌سازی" else "Storage") to snapshot.storage
     )
-    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(start = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 18.dp, top = if (isTelevision) 28.dp else 18.dp, end = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 18.dp, bottom = tvSecondaryPageBottomPaddingDp(isTelevision).dp), verticalArrangement = Arrangement.spacedBy(if (isTelevision) 18.dp else 12.dp)) {
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val columns = if (isTelevision) tvAdvancedDiagnosticsColumns(screenWidthDp) else 1
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = if (isTelevision) tvDisplayHorizontalPaddingDp(screenWidthDp).dp else 18.dp,
+            top = if (isTelevision) 28.dp else 18.dp,
+            end = if (isTelevision) tvDisplayHorizontalPaddingDp(screenWidthDp).dp else 18.dp,
+            bottom = tvSecondaryPageBottomPaddingDp(isTelevision).dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(if (isTelevision) 18.dp else 12.dp)
+    ) {
         item {
             DiagnosticScreenHeader(
                 eyebrow = if (isPersian) "آزمایشگاه سخت‌افزار" else "ADVANCED HARDWARE LAB",
@@ -1357,26 +1369,56 @@ private fun AdvancedDiagnosticsScreen(
                 description = if (isPersian) "مقادیر از رابط‌های سیستم خوانده می‌شوند؛ داده‌های محدود یا پشتیبانی‌نشده حدس زده نمی‌شوند." else "Measurements come from system interfaces. Restricted or unsupported values are never guessed."
             )
         }
-        items(sections, key = { it.first }) { (title, metrics) ->
-            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Text(title, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                metrics.forEach { metric ->
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(metric.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                        Text(metric.reading.value ?: if (isPersian) "در دسترس نیست" else "Unavailable",
-                            color = if (metric.reading.value == null) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
-                            fontSize = 13.sp)
-                        Text("${if (isPersian) "وضعیت" else "Status"}: ${localizedStatus(metric.reading.status.name, isPersian)}  •  ${metric.reading.source}",
-                            color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
-                        metric.reading.note?.let { Text(it, color = MaterialTheme.colorScheme.outline, fontSize = 11.sp) }
+        items(sections.chunked(columns), key = { row -> row.first().first }) { rowSections ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(if (isTelevision) 18.dp else 12.dp)
+            ) {
+                rowSections.forEach { (title, metrics) ->
+                    Column(
+                        modifier = Modifier.weight(1f)
+                            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp))
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
+                        Text(title, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        metrics.forEach { metric ->
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(metric.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                Text(
+                                    metric.reading.value ?: if (isPersian) "در دسترس نیست" else "Unavailable",
+                                    color = if (metric.reading.value == null) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
+                                    fontSize = 13.sp
+                                )
+                                Text(
+                                    "${if (isPersian) "وضعیت" else "Status"}: ${localizedStatus(metric.reading.status.name, isPersian)}  •  ${metric.reading.source}",
+                                    color = MaterialTheme.colorScheme.outline,
+                                    fontSize = 10.sp
+                                )
+                                metric.reading.note?.let {
+                                    Text(it, color = MaterialTheme.colorScheme.outline, fontSize = 11.sp)
+                                }
+                            }
+                        }
                     }
+                }
+                repeat(columns - rowSections.size) {
+                    Spacer(Modifier.weight(1f))
                 }
             }
         }
         item {
-            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp)).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(if (isPersian) "آزمون سرعت حافظه" else "Storage speed test", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                Text(if (isPersian) "یک فایل موقت ۴ مگابایتی در حافظه خصوصی برنامه نوشته و خوانده می‌شود و سپس حذف می‌شود." else "A temporary 4 MB file is written and read in app-private storage, then deleted.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                Text(
+                    if (isPersian) "یک فایل موقت ۴ مگابایتی در حافظه خصوصی برنامه نوشته و خوانده می‌شود و سپس حذف می‌شود."
+                    else "A temporary 4 MB file is written and read in app-private storage, then deleted.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp
+                )
                 TextButton(
                     modifier = Modifier
                         .onFocusChanged { isBenchmarkFocused = it.isFocused }
