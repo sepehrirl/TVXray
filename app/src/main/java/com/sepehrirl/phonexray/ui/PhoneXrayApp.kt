@@ -1267,9 +1267,23 @@ private fun DeviceDetailsHub(
 ) {
     var selectedSection by rememberSaveable { mutableStateOf(0) }
     val sections = if (isPersian) listOf("سیستم", "سخت‌افزار", "آزمایش‌ها") else listOf("System", "Hardware", "Tests")
+    val initialFocusIndex = tvDeviceDetailsInitialFocusIndex(selectedSection, sections.size)
+    val sectionFocusRequesters = remember(sections.size) {
+        List(sections.size) { FocusRequester() }
+    }
+
+    LaunchedEffect(isTelevision) {
+        if (isTelevision) {
+            initialFocusIndex?.let { sectionFocusRequesters[it].requestFocus() }
+        }
+    }
+
     Column(modifier = modifier.fillMaxSize()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (isTelevision) Modifier.focusGroup() else Modifier)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             sections.forEachIndexed { index, label ->
@@ -1278,6 +1292,13 @@ private fun DeviceDetailsHub(
                 val tabShape = RoundedCornerShape(14.dp)
                 Box(
                     modifier = Modifier.weight(1f)
+                        .then(
+                            if (isTelevision && index == initialFocusIndex) {
+                                Modifier.focusRequester(sectionFocusRequesters[index])
+                            } else {
+                                Modifier
+                            }
+                        )
                         .onFocusChanged { isFocused = it.isFocused }
                         .clip(tabShape)
                         .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f))
