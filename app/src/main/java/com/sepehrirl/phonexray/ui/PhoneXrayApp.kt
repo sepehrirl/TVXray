@@ -292,6 +292,13 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
         topBar = {
             if (selectedTab != 10) {
             TopAppBar(
+                modifier = Modifier.padding(
+                    start = if (isTelevision) {
+                        tvNavigationTopBarInsetDp(LocalConfiguration.current.screenWidthDp).dp
+                    } else {
+                        0.dp
+                    }
+                ),
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background, titleContentColor = MaterialTheme.colorScheme.onSurface),
                 navigationIcon = {
                     if (selectedTab != 0) {
