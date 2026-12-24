@@ -8,3 +8,6 @@ internal fun tvNavigationContentInsetDp(widthDp: Int): Int =
 
 internal fun tvToolsMenuStartInsetDp(widthDp: Int): Int =
     tvNavigationRailWidthDp(widthDp) + 24
+
+internal fun tvNavigationTopBarInsetDp(widthDp: Int): Int =
+    tvNavigationContentInsetDp(widthDp)
