@@ -58,6 +58,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -1825,6 +1827,7 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, onOpenAi: ()
 }
 
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TvDashboard(
     snapshot: DeviceSnapshot,
@@ -1865,14 +1868,16 @@ private fun TvDashboard(
             verticalArrangement = Arrangement.spacedBy(22.dp)
         ) {
             item {
-                Row(
+                val stackHeroCards = TvDashboardLayoutPolicy.heroUsesStackedLayout(maxWidth.value.toInt())
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(24.dp),
-                    verticalAlignment = Alignment.Top
+                    verticalArrangement = Arrangement.spacedBy(18.dp),
+                    maxItemsInEachRow = if (stackHeroCards) 1 else 2
                 ) {
                     Column(
                         modifier = Modifier
-                            .weight(1f)
+                            .then(if (stackHeroCards) Modifier.fillMaxWidth() else Modifier.weight(1f))
                             .background(
                                 Brush.linearGradient(
                                     listOf(
@@ -1945,8 +1950,10 @@ private fun TvDashboard(
                     var aiFocused by remember { mutableStateOf(false) }
                     Column(
                         modifier = Modifier
-                            .widthIn(min = 300.dp, max = 360.dp)
-                            .fillMaxWidth()
+                            .then(
+                                if (stackHeroCards) Modifier.fillMaxWidth()
+                                else Modifier.widthIn(min = 300.dp, max = 360.dp).fillMaxWidth()
+                            )
                             .onFocusChanged { aiFocused = it.isFocused }
                             .then(
                                 if (aiFocused) Modifier.border(
