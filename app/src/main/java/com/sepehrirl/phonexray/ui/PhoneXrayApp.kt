@@ -58,6 +58,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -292,6 +294,13 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
         topBar = {
             if (selectedTab != 10) {
             TopAppBar(
+                modifier = Modifier.padding(
+                    start = if (isTelevision) {
+                        tvNavigationTopBarInsetDp(LocalConfiguration.current.screenWidthDp).dp
+                    } else {
+                        0.dp
+                    }
+                ),
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background, titleContentColor = MaterialTheme.colorScheme.onSurface),
                 navigationIcon = {
                     if (selectedTab != 0) {
@@ -322,9 +331,13 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
         bottomBar = {},
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
-        Box(Modifier.fillMaxSize()) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val tvWidthDp = maxWidth.value.toInt()
+            val tvRailWidthDp = tvNavigationRailWidthDp(tvWidthDp)
+            val tvContentInsetDp = tvNavigationContentInsetDp(tvWidthDp)
+            val tvToolsMenuInsetDp = tvToolsMenuStartInsetDp(tvWidthDp)
             AnimatedContent(
-                modifier = Modifier.fillMaxSize().padding(start = if (isTelevision) 176.dp else 0.dp).hazeSource(hazeState),
+                modifier = Modifier.fillMaxSize().padding(start = if (isTelevision) tvContentInsetDp.dp else 0.dp).hazeSource(hazeState),
                 targetState = selectedTab,
                 transitionSpec = {
                     val isForward = targetState > initialState
@@ -348,7 +361,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
             ) { tab ->
                 val pageModifier = Modifier.padding(padding)
                 when (tab) {
-                    0 -> if (snapshot == null) LoadingPanel(tr("Scanning device…", fa), pageModifier) else Dashboard(snapshot!!, fa, { aiReturnTab = selectedTab; aiViewModel.refreshStatus(); selectedTab = 10 }, aiStatus, pageModifier, isTelevision)
+                    0 -> if (snapshot == null) LoadingPanel(tr("Scanning device…", fa), pageModifier) else Dashboard(snapshot!!, fa, { aiReturnTab = selectedTab; aiViewModel.refreshStatus(); selectedTab = 10 }, aiStatus, pageModifier, isTelevision) { selectedTab = it }
                     1 -> SensorLab(sensors, fa, pageModifier, isTelevision)
                     2 -> display?.let { DisplayDiagnosticsScreen(it, fa, pageModifier, isTelevision) } ?: LoadingPanel(tr("Reading display specifications…", fa), pageModifier)
                     3 -> battery?.let { BatteryDiagnosticsScreen(it, fa, pageModifier, isTelevision) } ?: LoadingPanel(if (fa) "در حال خواندن وضعیت باتری و دما…" else "Reading battery and thermal status…", pageModifier)
@@ -423,6 +436,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                         onToggleTools = { isToolsMenuExpanded = !isToolsMenuExpanded },
                         toolsExpanded = isToolsMenuExpanded,
                         toolsMenuFocusRequester = toolsRailFocusRequester,
+                        railWidthDp = tvRailWidthDp,
                         modifier = Modifier
                             .align(Alignment.CenterStart)
                             .padding(start = 12.dp, top = 18.dp, bottom = 18.dp)
@@ -465,7 +479,7 @@ private fun PhoneXrayContent(viewModel: DiagnosticsViewModel, preferencesViewMod
                         if (destination != selectedTab) selectedTab = destination
                     },
                     modifier = if (isTelevision) {
-                        Modifier.align(Alignment.CenterStart).padding(start = 180.dp)
+                        Modifier.align(Alignment.CenterStart).padding(start = tvToolsMenuInsetDp.dp)
                     } else {
                         Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 86.dp)
                     }
@@ -762,17 +776,19 @@ private fun NavigationMenuItem(
     focusRequester: FocusRequester? = null,
     upFocusRequester: FocusRequester? = null,
     downFocusRequester: FocusRequester? = null,
-    isTelevision: Boolean = false
+    isTelevision: Boolean = false,
+    constrainVerticalFocus: Boolean = isTelevision,
+    modifier: Modifier = Modifier
 ) {
     var isFocused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(15.dp)
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .onFocusChanged { isFocused = it.isFocused }
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .focusProperties {
-                if (isTelevision) {
+                if (constrainVerticalFocus) {
                     up = upFocusRequester ?: FocusRequester.Cancel
                     down = downFocusRequester ?: FocusRequester.Cancel
                 }
@@ -1153,7 +1169,19 @@ internal fun moreToolsEntries(isPersian: Boolean): List<MoreToolEntry> = if (isP
 @Composable
 private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, isTelevision: Boolean = false, onSelect: (Int) -> Unit) {
     val tools = moreToolsEntries(isPersian)
-    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(start = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 16.dp, top = if (isTelevision) 28.dp else 16.dp, end = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 16.dp, bottom = tvSecondaryPageBottomPaddingDp(isTelevision).dp), verticalArrangement = Arrangement.spacedBy(if (isTelevision) 16.dp else 10.dp)) {
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val columns = if (isTelevision) tvMoreToolsColumns(screenWidthDp) else 1
+    val horizontalPadding = if (isTelevision) tvDisplayHorizontalPaddingDp(screenWidthDp).dp else 16.dp
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = horizontalPadding,
+            top = if (isTelevision) 28.dp else 16.dp,
+            end = horizontalPadding,
+            bottom = tvSecondaryPageBottomPaddingDp(isTelevision).dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(if (isTelevision) 16.dp else 10.dp)
+    ) {
         item {
             Column(
                 Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(24.dp)).padding(20.dp),
@@ -1164,38 +1192,65 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, i
                 Text(if (isPersian) "ابزارهای مرتبط کنار هم قرار گرفته‌اند تا سریع‌تر به نتیجه برسی." else "Related tools are grouped together so you can get useful results faster.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             }
         }
-        items(tools, key = { it.destination }) { tool ->
-            var isFocused by remember { mutableStateOf(false) }
-            val icon = when (tool.destination) {
-                5 -> Icons.Default.Description
-                6 -> Icons.Default.Memory
-                else -> Icons.Default.Settings
-            }
+        items(tools.chunked(columns), key = { row -> row.first().destination }) { rowTools ->
             Row(
-                modifier = Modifier.fillMaxWidth()
-                    .onFocusChanged { isFocused = it.isFocused }
-                    .border(
-                        width = tvSecondaryActionFocusBorderWidthDp(isTelevision, isFocused).dp,
-                        color = MaterialTheme.colorScheme.primary,
-                        shape = RoundedCornerShape(19.dp)
-                    )
-                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(19.dp))
-                    .clickable(role = Role.Button) { onSelect(tool.destination) }
-                    .heightIn(min = tvSecondaryActionMinimumHeightDp(isTelevision).dp)
-                    .padding(horizontal = 15.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(13.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(if (isTelevision) 16.dp else 10.dp)
             ) {
-                Box(Modifier.background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(14.dp)).padding(12.dp)) {
-                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                rowTools.forEach { tool ->
+                    MoreToolCard(
+                        tool = tool,
+                        isPersian = isPersian,
+                        isTelevision = isTelevision,
+                        onSelect = onSelect,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(tool.title, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    Text(tool.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 16.sp)
+                repeat(columns - rowTools.size) {
+                    Spacer(Modifier.weight(1f))
                 }
-                Icon(Icons.Default.MoreHoriz, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
             }
         }
+    }
+}
+
+@Composable
+private fun MoreToolCard(
+    tool: MoreToolEntry,
+    isPersian: Boolean,
+    isTelevision: Boolean,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val icon = when (tool.destination) {
+        5 -> Icons.Default.Description
+        6 -> Icons.Default.Memory
+        else -> Icons.Default.Settings
+    }
+    Row(
+        modifier = modifier.fillMaxWidth()
+            .onFocusChanged { isFocused = it.isFocused }
+            .border(
+                width = tvSecondaryActionFocusBorderWidthDp(isTelevision, isFocused).dp,
+                color = MaterialTheme.colorScheme.primary,
+                shape = RoundedCornerShape(19.dp)
+            )
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(19.dp))
+            .clickable(role = Role.Button) { onSelect(tool.destination) }
+            .heightIn(min = tvSecondaryActionMinimumHeightDp(isTelevision).dp)
+            .padding(horizontal = 15.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(13.dp)
+    ) {
+        Box(Modifier.background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(14.dp)).padding(12.dp)) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(tool.title, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(tool.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 16.sp)
+        }
+        Icon(Icons.Default.MoreHoriz, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
     }
 }
 
@@ -1212,9 +1267,23 @@ private fun DeviceDetailsHub(
 ) {
     var selectedSection by rememberSaveable { mutableStateOf(0) }
     val sections = if (isPersian) listOf("سیستم", "سخت‌افزار", "آزمایش‌ها") else listOf("System", "Hardware", "Tests")
+    val initialFocusIndex = tvDeviceDetailsInitialFocusIndex(selectedSection, sections.size)
+    val sectionFocusRequesters = remember(sections.size) {
+        List(sections.size) { FocusRequester() }
+    }
+
+    LaunchedEffect(isTelevision) {
+        if (isTelevision) {
+            initialFocusIndex?.let { sectionFocusRequesters[it].requestFocus() }
+        }
+    }
+
     Column(modifier = modifier.fillMaxSize()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (isTelevision) Modifier.focusGroup() else Modifier)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             sections.forEachIndexed { index, label ->
@@ -1223,6 +1292,13 @@ private fun DeviceDetailsHub(
                 val tabShape = RoundedCornerShape(14.dp)
                 Box(
                     modifier = Modifier.weight(1f)
+                        .then(
+                            if (isTelevision && index == initialFocusIndex) {
+                                Modifier.focusRequester(sectionFocusRequesters[index])
+                            } else {
+                                Modifier
+                            }
+                        )
                         .onFocusChanged { isFocused = it.isFocused }
                         .clip(tabShape)
                         .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f))
@@ -1273,7 +1349,19 @@ private fun AdvancedDiagnosticsScreen(
         (if (isPersian) "شبکه" else "Network") to snapshot.network,
         (if (isPersian) "حافظه ذخیره‌سازی" else "Storage") to snapshot.storage
     )
-    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(start = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 18.dp, top = if (isTelevision) 28.dp else 18.dp, end = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 18.dp, bottom = tvSecondaryPageBottomPaddingDp(isTelevision).dp), verticalArrangement = Arrangement.spacedBy(if (isTelevision) 18.dp else 12.dp)) {
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val columns = if (isTelevision) tvAdvancedDiagnosticsColumns(screenWidthDp) else 1
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = if (isTelevision) tvDisplayHorizontalPaddingDp(screenWidthDp).dp else 18.dp,
+            top = if (isTelevision) 28.dp else 18.dp,
+            end = if (isTelevision) tvDisplayHorizontalPaddingDp(screenWidthDp).dp else 18.dp,
+            bottom = tvSecondaryPageBottomPaddingDp(isTelevision).dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(if (isTelevision) 18.dp else 12.dp)
+    ) {
         item {
             DiagnosticScreenHeader(
                 eyebrow = if (isPersian) "آزمایشگاه سخت‌افزار" else "ADVANCED HARDWARE LAB",
@@ -1281,26 +1369,56 @@ private fun AdvancedDiagnosticsScreen(
                 description = if (isPersian) "مقادیر از رابط‌های سیستم خوانده می‌شوند؛ داده‌های محدود یا پشتیبانی‌نشده حدس زده نمی‌شوند." else "Measurements come from system interfaces. Restricted or unsupported values are never guessed."
             )
         }
-        items(sections, key = { it.first }) { (title, metrics) ->
-            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Text(title, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                metrics.forEach { metric ->
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(metric.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                        Text(metric.reading.value ?: if (isPersian) "در دسترس نیست" else "Unavailable",
-                            color = if (metric.reading.value == null) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
-                            fontSize = 13.sp)
-                        Text("${if (isPersian) "وضعیت" else "Status"}: ${localizedStatus(metric.reading.status.name, isPersian)}  •  ${metric.reading.source}",
-                            color = MaterialTheme.colorScheme.outline, fontSize = 10.sp)
-                        metric.reading.note?.let { Text(it, color = MaterialTheme.colorScheme.outline, fontSize = 11.sp) }
+        items(sections.chunked(columns), key = { row -> row.first().first }) { rowSections ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(if (isTelevision) 18.dp else 12.dp)
+            ) {
+                rowSections.forEach { (title, metrics) ->
+                    Column(
+                        modifier = Modifier.weight(1f)
+                            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp))
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
+                        Text(title, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        metrics.forEach { metric ->
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(metric.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                Text(
+                                    metric.reading.value ?: if (isPersian) "در دسترس نیست" else "Unavailable",
+                                    color = if (metric.reading.value == null) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
+                                    fontSize = 13.sp
+                                )
+                                Text(
+                                    "${if (isPersian) "وضعیت" else "Status"}: ${localizedStatus(metric.reading.status.name, isPersian)}  •  ${metric.reading.source}",
+                                    color = MaterialTheme.colorScheme.outline,
+                                    fontSize = 10.sp
+                                )
+                                metric.reading.note?.let {
+                                    Text(it, color = MaterialTheme.colorScheme.outline, fontSize = 11.sp)
+                                }
+                            }
+                        }
                     }
+                }
+                repeat(columns - rowSections.size) {
+                    Spacer(Modifier.weight(1f))
                 }
             }
         }
         item {
-            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp)).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(if (isPersian) "آزمون سرعت حافظه" else "Storage speed test", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                Text(if (isPersian) "یک فایل موقت ۴ مگابایتی در حافظه خصوصی برنامه نوشته و خوانده می‌شود و سپس حذف می‌شود." else "A temporary 4 MB file is written and read in app-private storage, then deleted.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                Text(
+                    if (isPersian) "یک فایل موقت ۴ مگابایتی در حافظه خصوصی برنامه نوشته و خوانده می‌شود و سپس حذف می‌شود."
+                    else "A temporary 4 MB file is written and read in app-private storage, then deleted.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp
+                )
                 TextButton(
                     modifier = Modifier
                         .onFocusChanged { isBenchmarkFocused = it.isFocused }
@@ -1679,10 +1797,10 @@ private fun DisplayReadingCard(title: String, reading: DiagnosticReading<String>
 }
 
 @Composable
-private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, onOpenAi: () -> Unit, aiStatus: AiServiceStatus, modifier: Modifier = Modifier, isTelevision: Boolean = false) {
+private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, onOpenAi: () -> Unit, aiStatus: AiServiceStatus, modifier: Modifier = Modifier, isTelevision: Boolean = false, onOpenTool: (Int) -> Unit = {}) {
     val fa = isPersian
     if (isTelevision) {
-        TvDashboard(snapshot, fa, onOpenAi, aiStatus, modifier)
+        TvDashboard(snapshot, fa, onOpenAi, aiStatus, modifier, onOpenTool)
         return
     }
     val cards = listOf(
@@ -1811,13 +1929,15 @@ private fun Dashboard(snapshot: DeviceSnapshot, isPersian: Boolean, onOpenAi: ()
 }
 
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TvDashboard(
     snapshot: DeviceSnapshot,
     isPersian: Boolean,
     onOpenAi: () -> Unit,
     aiStatus: AiServiceStatus,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenTool: (Int) -> Unit
 ) {
     val fa = isPersian
     val deviceName = listOfNotNull(snapshot.manufacturer.value, snapshot.model.value)
@@ -1838,25 +1958,28 @@ private fun TvDashboard(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val columns = TvDashboardLayoutPolicy.metricColumns(maxWidth.value.toInt())
+        val quickAccessColumns = TvDashboardLayoutPolicy.quickAccessColumns(maxWidth.value.toInt())
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = 40.dp,
-                end = 40.dp,
+                start = TvDashboardLayoutPolicy.horizontalPaddingDp(maxWidth.value.toInt()).dp,
+                end = TvDashboardLayoutPolicy.horizontalPaddingDp(maxWidth.value.toInt()).dp,
                 top = 28.dp,
                 bottom = 36.dp
             ),
             verticalArrangement = Arrangement.spacedBy(22.dp)
         ) {
             item {
-                Row(
+                val stackHeroCards = TvDashboardLayoutPolicy.heroUsesStackedLayout(maxWidth.value.toInt())
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(24.dp),
-                    verticalAlignment = Alignment.Top
+                    verticalArrangement = Arrangement.spacedBy(18.dp),
+                    maxItemsInEachRow = if (stackHeroCards) 1 else 2
                 ) {
                     Column(
                         modifier = Modifier
-                            .weight(1f)
+                            .then(if (stackHeroCards) Modifier.fillMaxWidth() else Modifier.weight(1f))
                             .background(
                                 Brush.linearGradient(
                                     listOf(
@@ -1929,8 +2052,10 @@ private fun TvDashboard(
                     var aiFocused by remember { mutableStateOf(false) }
                     Column(
                         modifier = Modifier
-                            .widthIn(min = 300.dp, max = 360.dp)
-                            .fillMaxWidth()
+                            .then(
+                                if (stackHeroCards) Modifier.fillMaxWidth()
+                                else Modifier.widthIn(min = 300.dp, max = 360.dp).fillMaxWidth()
+                            )
                             .onFocusChanged { aiFocused = it.isFocused }
                             .then(
                                 if (aiFocused) Modifier.border(
@@ -1979,6 +2104,55 @@ private fun TvDashboard(
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold
                         )
+                    }
+                }
+            }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            if (fa) "دسترسی سریع" else "QUICK ACCESS",
+                            color = MaterialTheme.colorScheme.primary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.1.sp
+                        )
+                        Text(
+                            if (fa) "ابزارهای پرکاربرد دستگاه" else "Frequently used diagnostics",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 14.sp
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.fillMaxWidth().focusGroup(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        tvDashboardQuickActionTabs().chunked(quickAccessColumns).forEach { destinations ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                destinations.forEach { destination ->
+                                    val action = when (destination) {
+                                        1 -> Triple(Icons.Default.Memory, if (fa) "حسگرها" else "Sensors", 1)
+                                        2 -> Triple(Icons.Default.Tv, if (fa) "نمایشگر" else "Display", 2)
+                                        3 -> Triple(Icons.Default.BatteryChargingFull, if (fa) "باتری و دما" else "Battery & thermal", 3)
+                                        else -> Triple(Icons.Default.Description, if (fa) "گزارش‌ها" else "Reports", 5)
+                                    }
+                                    NavigationMenuItem(
+                                        icon = action.first,
+                                        label = action.second,
+                                        onNavigate = { onOpenTool(action.third) },
+                                        isTelevision = true,
+                                        constrainVerticalFocus = false,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                                repeat(quickAccessColumns - destinations.size) {
+                                    Spacer(Modifier.weight(1f))
+                                }
+                            }
+                        }
                     }
                 }
             }
