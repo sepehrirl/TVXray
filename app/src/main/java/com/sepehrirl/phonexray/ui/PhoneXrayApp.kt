@@ -1169,7 +1169,19 @@ internal fun moreToolsEntries(isPersian: Boolean): List<MoreToolEntry> = if (isP
 @Composable
 private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, isTelevision: Boolean = false, onSelect: (Int) -> Unit) {
     val tools = moreToolsEntries(isPersian)
-    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(start = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 16.dp, top = if (isTelevision) 28.dp else 16.dp, end = if (isTelevision) tvDisplayHorizontalPaddingDp(LocalConfiguration.current.screenWidthDp).dp else 16.dp, bottom = tvSecondaryPageBottomPaddingDp(isTelevision).dp), verticalArrangement = Arrangement.spacedBy(if (isTelevision) 16.dp else 10.dp)) {
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val columns = if (isTelevision) tvMoreToolsColumns(screenWidthDp) else 1
+    val horizontalPadding = if (isTelevision) tvDisplayHorizontalPaddingDp(screenWidthDp).dp else 16.dp
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = horizontalPadding,
+            top = if (isTelevision) 28.dp else 16.dp,
+            end = horizontalPadding,
+            bottom = tvSecondaryPageBottomPaddingDp(isTelevision).dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(if (isTelevision) 16.dp else 10.dp)
+    ) {
         item {
             Column(
                 Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(24.dp)).padding(20.dp),
@@ -1180,38 +1192,65 @@ private fun MoreToolsScreen(isPersian: Boolean, modifier: Modifier = Modifier, i
                 Text(if (isPersian) "ابزارهای مرتبط کنار هم قرار گرفته‌اند تا سریع‌تر به نتیجه برسی." else "Related tools are grouped together so you can get useful results faster.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             }
         }
-        items(tools, key = { it.destination }) { tool ->
-            var isFocused by remember { mutableStateOf(false) }
-            val icon = when (tool.destination) {
-                5 -> Icons.Default.Description
-                6 -> Icons.Default.Memory
-                else -> Icons.Default.Settings
-            }
+        items(tools.chunked(columns), key = { row -> row.first().destination }) { rowTools ->
             Row(
-                modifier = Modifier.fillMaxWidth()
-                    .onFocusChanged { isFocused = it.isFocused }
-                    .border(
-                        width = tvSecondaryActionFocusBorderWidthDp(isTelevision, isFocused).dp,
-                        color = MaterialTheme.colorScheme.primary,
-                        shape = RoundedCornerShape(19.dp)
-                    )
-                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(19.dp))
-                    .clickable(role = Role.Button) { onSelect(tool.destination) }
-                    .heightIn(min = tvSecondaryActionMinimumHeightDp(isTelevision).dp)
-                    .padding(horizontal = 15.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(13.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(if (isTelevision) 16.dp else 10.dp)
             ) {
-                Box(Modifier.background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(14.dp)).padding(12.dp)) {
-                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                rowTools.forEach { tool ->
+                    MoreToolCard(
+                        tool = tool,
+                        isPersian = isPersian,
+                        isTelevision = isTelevision,
+                        onSelect = onSelect,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(tool.title, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    Text(tool.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 16.sp)
+                repeat(columns - rowTools.size) {
+                    Spacer(Modifier.weight(1f))
                 }
-                Icon(Icons.Default.MoreHoriz, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
             }
         }
+    }
+}
+
+@Composable
+private fun MoreToolCard(
+    tool: MoreToolEntry,
+    isPersian: Boolean,
+    isTelevision: Boolean,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val icon = when (tool.destination) {
+        5 -> Icons.Default.Description
+        6 -> Icons.Default.Memory
+        else -> Icons.Default.Settings
+    }
+    Row(
+        modifier = modifier.fillMaxWidth()
+            .onFocusChanged { isFocused = it.isFocused }
+            .border(
+                width = tvSecondaryActionFocusBorderWidthDp(isTelevision, isFocused).dp,
+                color = MaterialTheme.colorScheme.primary,
+                shape = RoundedCornerShape(19.dp)
+            )
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(19.dp))
+            .clickable(role = Role.Button) { onSelect(tool.destination) }
+            .heightIn(min = tvSecondaryActionMinimumHeightDp(isTelevision).dp)
+            .padding(horizontal = 15.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(13.dp)
+    ) {
+        Box(Modifier.background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(14.dp)).padding(12.dp)) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(tool.title, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(tool.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 16.sp)
+        }
+        Icon(Icons.Default.MoreHoriz, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
     }
 }
 
