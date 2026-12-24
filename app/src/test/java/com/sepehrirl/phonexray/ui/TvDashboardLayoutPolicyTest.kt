@@ -5,6 +5,19 @@ import org.junit.Test
 
 class TvDashboardLayoutPolicyTest {
     @Test
+    fun compactHeroStacksStatusAndAssistantCards() {
+        assertEquals(true, TvDashboardLayoutPolicy.heroUsesStackedLayout(widthDp = 720))
+        assertEquals(true, TvDashboardLayoutPolicy.heroUsesStackedLayout(widthDp = 759))
+    }
+
+    @Test
+    fun standardAndWideHeroKeepSideBySideCards() {
+        assertEquals(false, TvDashboardLayoutPolicy.heroUsesStackedLayout(widthDp = 760))
+        assertEquals(false, TvDashboardLayoutPolicy.heroUsesStackedLayout(widthDp = 900))
+        assertEquals(false, TvDashboardLayoutPolicy.heroUsesStackedLayout(widthDp = 1280))
+    }
+
+    @Test
     fun compactTvWidthUsesComfortableSafeMargins() {
         assertEquals(24, TvDashboardLayoutPolicy.horizontalPaddingDp(widthDp = 720))
     }
