@@ -212,15 +212,15 @@ fun PhoneXrayAiScreen(
         else -> MaterialTheme.colorScheme.error
     }
     val prompts = if (fa) listOf(
-        "تلویزیون من را از نظر فنی بررسی کن",
-        "چرا باتری زود خالی می‌شود؟",
-        "علت کندی یا داغ شدن تلویزیون چیست؟",
-        "وضعیت وای‌فای و شبکه را تحلیل کن"
+        "مدل و نسخه اندروید تلویزیون من چیست؟",
+        "چرا رابط کاربری Android TV کند شده؟",
+        "وضعیت Wi-Fi و اتصال اینترنت را بررسی کن",
+        "پردازنده، گرافیک و فضای ذخیره‌سازی را تحلیل کن"
     ) else listOf(
-        "Analyze my Android TV",
-        "Why does my battery drain quickly?",
-        "Why is my Android TV slow or overheating?",
-        "Analyze Wi-Fi and network status"
+        "What is my TV model and Android version?",
+        "Why is the Android TV interface slow?",
+        "Check Wi-Fi and internet connectivity",
+        "Analyze processor, graphics, and storage"
     )
 
     LaunchedEffect(messages.size, status) {
@@ -377,6 +377,7 @@ fun PhoneXrayAiScreen(
                     item {
                         AiWelcomeHero(
                             isPersian = fa,
+                            isTelevision = isTelevision,
                             hasDeviceContext = includeDiagnostics && diagnosticsContext.isNotBlank(),
                             onAnalyze = {
                                 draft = if (fa) "تلویزیون من را بر اساس اطلاعات واقعی TVXray بررسی کن و نکات مهم را بگو."
@@ -386,7 +387,7 @@ fun PhoneXrayAiScreen(
                     }
                     item {
                         Text(
-                            if (fa) "از کجا شروع کنیم؟" else "Explore your device",
+                            if (fa) "از کجا شروع کنیم؟" else "Explore your TV",
                             color = MaterialTheme.colorScheme.onSurface,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
@@ -454,7 +455,7 @@ fun PhoneXrayAiScreen(
                     if (status != AiServiceStatus.SENDING && messages.lastOrNull()?.role == "assistant") {
                         item(key = "ai-follow-up-suggestions") {
                             AiSuggestedPrompts(
-                                suggestions = suggestedPromptsFor(latestQuestion, fa),
+                                suggestions = suggestedPromptsFor(latestQuestion, fa, isTelevision),
                                 isPersian = fa,
                                 isTelevision = isTelevision,
                                 onSelect = { draft = it }
@@ -686,38 +687,53 @@ internal enum class AiSuggestionIcon { DEVICE, BATTERY, PERFORMANCE, NETWORK, ST
 internal data class AiSuggestedPrompt(val text: String, val icon: AiSuggestionIcon)
 
 internal fun suggestedPromptsFor(lastQuestion: String, isPersian: Boolean, isTelevision: Boolean = true): List<AiSuggestedPrompt> {
+    if (isTelevision) return if (isPersian) listOf(
+        AiSuggestedPrompt("وضعیت خروجی تصویر و وضوح نمایشگر را بررسی کن", AiSuggestionIcon.DEVICE),
+        AiSuggestedPrompt("چرا رابط کاربری Android TV کند شده؟", AiSuggestionIcon.PERFORMANCE),
+        AiSuggestedPrompt("قدرت Wi-Fi و پایداری اینترنت را تحلیل کن", AiSuggestionIcon.NETWORK),
+        AiSuggestedPrompt("فضای ذخیره‌سازی و حافظهٔ آزاد چقدر است؟", AiSuggestionIcon.STORAGE),
+        AiSuggestedPrompt("وضعیت دما و منابع سخت‌افزاری را بررسی کن", AiSuggestionIcon.PERFORMANCE),
+        AiSuggestedPrompt("چه تست‌های دیگری برای تلویزیون انجام بدهم؟", AiSuggestionIcon.DIAGNOSTICS)
+    ) else listOf(
+        AiSuggestedPrompt("Check display output and resolution", AiSuggestionIcon.DEVICE),
+        AiSuggestedPrompt("Why is the Android TV interface slow?", AiSuggestionIcon.PERFORMANCE),
+        AiSuggestedPrompt("Analyze Wi-Fi strength and internet stability", AiSuggestionIcon.NETWORK),
+        AiSuggestedPrompt("How much storage space is available?", AiSuggestionIcon.STORAGE),
+        AiSuggestedPrompt("Check thermal and hardware resource status", AiSuggestionIcon.PERFORMANCE),
+        AiSuggestedPrompt("Which other TV diagnostics should I run?", AiSuggestionIcon.DIAGNOSTICS)
+    )
     val question = lastQuestion.lowercase()
     val batteryTopic = listOf("باتری", "شارژ", "داغ", "battery", "charge", "heat", "hot").any { question.contains(it) }
     val networkTopic = listOf("وای", "شبکه", "اینترنت", "wifi", "wi-fi", "network", "signal", "internet").any(question::contains)
     return when {
         batteryTopic && isPersian -> listOf(
             AiSuggestedPrompt("سلامت و ظرفیت باتری را بررسی کن", AiSuggestionIcon.BATTERY),
-            AiSuggestedPrompt("چرا گوشی هنگام شارژ داغ می‌شود؟", AiSuggestionIcon.PERFORMANCE),
+            AiSuggestedPrompt("چرا تلویزیون بیش از حد گرم می‌شود؟", AiSuggestionIcon.PERFORMANCE),
             AiSuggestedPrompt("چطور مصرف باتری را کمتر کنم؟", AiSuggestionIcon.BATTERY),
             AiSuggestedPrompt("وضعیت حافظه و فضای خالی را تحلیل کن", AiSuggestionIcon.STORAGE),
             AiSuggestedPrompt("عملکرد RAM و پردازنده را بررسی کن", AiSuggestionIcon.PERFORMANCE),
-            AiSuggestedPrompt("چه تست دیگری برای گوشی پیشنهاد می‌کنی؟", AiSuggestionIcon.DIAGNOSTICS)
+            AiSuggestedPrompt("چه تست دیگری برای تلویزیون پیشنهاد می‌کنی؟", AiSuggestionIcon.DIAGNOSTICS)
         )
         networkTopic && isPersian -> listOf(
             AiSuggestedPrompt("وضعیت وای‌فای و قدرت سیگنال را بررسی کن", AiSuggestionIcon.NETWORK),
-            AiSuggestedPrompt("چرا اینترنت گوشی قطع و وصل می‌شود؟", AiSuggestionIcon.NETWORK),
+            AiSuggestedPrompt("چرا اتصال اینترنت تلویزیون قطع و وصل می‌شود؟", AiSuggestionIcon.NETWORK),
             AiSuggestedPrompt("تنظیمات شبکه را چطور بهینه کنم؟", AiSuggestionIcon.DIAGNOSTICS),
             AiSuggestedPrompt("مصرف باتری هنگام استفاده از شبکه چقدر است؟", AiSuggestionIcon.BATTERY),
-            AiSuggestedPrompt("عملکرد گوشی و پردازنده را بررسی کن", AiSuggestionIcon.PERFORMANCE),
-            AiSuggestedPrompt("یک گزارش کامل از وضعیت گوشی بده", AiSuggestionIcon.DEVICE)
+            AiSuggestedPrompt("عملکرد پردازنده و گرافیک تلویزیون را بررسی کن", AiSuggestionIcon.PERFORMANCE),
+            AiSuggestedPrompt("یک گزارش کامل از وضعیت تلویزیون بده", AiSuggestionIcon.DEVICE)
         )
         isPersian -> listOf(
-            AiSuggestedPrompt("مدل و مشخصات سخت‌افزاری گوشی من چیست؟", AiSuggestionIcon.DEVICE),
+            AiSuggestedPrompt("مدل و مشخصات سخت‌افزاری تلویزیون من چیست؟", AiSuggestionIcon.DEVICE),
             AiSuggestedPrompt("سلامت باتری و وضعیت شارژ را بررسی کن", AiSuggestionIcon.BATTERY),
             AiSuggestedPrompt("عملکرد پردازنده و RAM چطور است؟", AiSuggestionIcon.PERFORMANCE),
             AiSuggestedPrompt("وضعیت وای‌فای و شبکه را تحلیل کن", AiSuggestionIcon.NETWORK),
             AiSuggestedPrompt("فضای ذخیره‌سازی را بررسی و راهکار بده", AiSuggestionIcon.STORAGE),
-            AiSuggestedPrompt("چه آزمایش‌هایی برای گوشی انجام بدهم؟", AiSuggestionIcon.DIAGNOSTICS)
+            AiSuggestedPrompt("چه آزمایش‌هایی برای تلویزیون انجام بدهم؟", AiSuggestionIcon.DIAGNOSTICS)
         )
         batteryTopic -> listOf(
-            AiSuggestedPrompt("Check battery health and estimated capacity", AiSuggestionIcon.BATTERY),
+            AiSuggestedPrompt("Check thermal and power status", AiSuggestionIcon.BATTERY),
             AiSuggestedPrompt("Why is my TV overheating?", AiSuggestionIcon.PERFORMANCE),
-            AiSuggestedPrompt("How can I reduce battery drain?", AiSuggestionIcon.BATTERY),
+            AiSuggestedPrompt("How can I reduce Android TV background activity?", AiSuggestionIcon.BATTERY),
             AiSuggestedPrompt("Analyze storage and free space", AiSuggestionIcon.STORAGE),
             AiSuggestedPrompt("Check RAM and processor performance", AiSuggestionIcon.PERFORMANCE),
             AiSuggestedPrompt("What other device test do you recommend?", AiSuggestionIcon.DIAGNOSTICS)
@@ -726,7 +742,7 @@ internal fun suggestedPromptsFor(lastQuestion: String, isPersian: Boolean, isTel
             AiSuggestedPrompt("Check Wi-Fi status and signal strength", AiSuggestionIcon.NETWORK),
             AiSuggestedPrompt("Why does my TV Wi-Fi disconnect?", AiSuggestionIcon.NETWORK),
             AiSuggestedPrompt("How can I optimize network settings?", AiSuggestionIcon.DIAGNOSTICS),
-            AiSuggestedPrompt("How does network use affect battery life?", AiSuggestionIcon.BATTERY),
+            AiSuggestedPrompt("How can I improve network stability on my TV?", AiSuggestionIcon.BATTERY),
             AiSuggestedPrompt("Analyze processor and device performance", AiSuggestionIcon.PERFORMANCE),
             AiSuggestedPrompt("Give me a complete device status report", AiSuggestionIcon.DEVICE)
         )
@@ -849,7 +865,7 @@ private fun AiMessageBubble(
                     )
                 }
                 Text(
-                    if (user) (if (isPersian) "شما" else "You") else "PhoneXray AI",
+                    if (user) (if (isPersian) "شما" else "You") else "TVXray AI",
                     modifier = Modifier.weight(1f).padding(start = 7.dp),
                     color = if (user) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary,
                     fontSize = 10.sp,
