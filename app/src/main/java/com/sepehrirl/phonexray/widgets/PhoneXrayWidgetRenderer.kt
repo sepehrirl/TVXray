@@ -14,14 +14,14 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-object PhoneXrayWidgetRenderer {
+object TVXrayWidgetRenderer {
     fun updateAll(context: Context) {
         val appContext = context.applicationContext
         val manager = AppWidgetManager.getInstance(appContext)
-        val snapshot = PhoneXrayWidgetSnapshotStore.load(appContext)
-        val small = ComponentName(appContext, PhoneXraySmallWidgetProvider::class.java)
-        val medium = ComponentName(appContext, PhoneXrayMediumWidgetProvider::class.java)
-        val large = ComponentName(appContext, PhoneXrayLargeWidgetProvider::class.java)
+        val snapshot = TVXrayWidgetSnapshotStore.load(appContext)
+        val small = ComponentName(appContext, TVXraySmallWidgetProvider::class.java)
+        val medium = ComponentName(appContext, TVXrayMediumWidgetProvider::class.java)
+        val large = ComponentName(appContext, TVXrayLargeWidgetProvider::class.java)
         if (manager.getAppWidgetIds(small).isNotEmpty()) {
             manager.updateAppWidget(small, smallViews(appContext, snapshot))
         }
@@ -33,10 +33,10 @@ object PhoneXrayWidgetRenderer {
         }
     }
 
-    private fun smallViews(context: Context, snapshot: PhoneXrayWidgetSnapshot?): RemoteViews {
+    private fun smallViews(context: Context, snapshot: TVXrayWidgetSnapshot?): RemoteViews {
         val fa = snapshot?.language?.name == "PERSIAN"
         return RemoteViews(context.packageName, R.layout.widget_phonexray_small).apply {
-            setTextViewText(R.id.widget_small_title, "PhoneXray")
+            setTextViewText(R.id.widget_small_title, "TVXray")
             setTextViewText(R.id.widget_small_battery, snapshot?.batteryPercent?.let { "$it%" } ?: "--%")
             setProgressBar(R.id.widget_small_battery_progress, 100, snapshot?.batteryPercent?.coerceIn(0, 100) ?: 0, false)
             setTextViewText(
@@ -49,19 +49,19 @@ object PhoneXrayWidgetRenderer {
             setOnClickPendingIntent(R.id.widget_small_root, openAppIntent(context))
             setOnClickPendingIntent(R.id.widget_small_refresh, refreshIntent(context))
             setInt(R.id.widget_small_root, "setLayoutDirection", if (fa) android.view.View.LAYOUT_DIRECTION_RTL else android.view.View.LAYOUT_DIRECTION_LTR)
-            setContentDescription(R.id.widget_small_root, if (fa) "نمای سریع باتری، دما و رم PhoneXray" else "PhoneXray battery, temperature and RAM glance")
+            setContentDescription(R.id.widget_small_root, if (fa) "نمای سریع باتری، دما و رم TVXray" else "TVXray battery, temperature and RAM glance")
             applyWidgetCorners(this, R.id.widget_small_root)
         }
     }
 
-    private fun mediumViews(context: Context, snapshot: PhoneXrayWidgetSnapshot?): RemoteViews {
+    private fun mediumViews(context: Context, snapshot: TVXrayWidgetSnapshot?): RemoteViews {
         val fa = snapshot?.language?.name == "PERSIAN"
         val updated = snapshot?.updatedAtEpochMs?.let {
             SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(it))
         } ?: "--:--"
         val battery = snapshot?.batteryPercent
         return RemoteViews(context.packageName, R.layout.widget_phonexray_medium).apply {
-            setTextViewText(R.id.widget_medium_title, "PhoneXray")
+            setTextViewText(R.id.widget_medium_title, "TVXray")
             setTextViewText(R.id.widget_medium_updated, if (fa) "آخرین بررسی $updated" else "Checked $updated")
             setTextViewText(R.id.widget_medium_battery, battery?.let { "$it%" } ?: "--%")
             setTextViewText(R.id.widget_medium_temperature, snapshot?.batteryTemperatureCelsius?.let { String.format(Locale.US, "%.1f°C", it) } ?: "--")
@@ -82,13 +82,13 @@ object PhoneXrayWidgetRenderer {
         }
     }
 
-    private fun largeViews(context: Context, snapshot: PhoneXrayWidgetSnapshot?): RemoteViews {
+    private fun largeViews(context: Context, snapshot: TVXrayWidgetSnapshot?): RemoteViews {
         val fa = snapshot?.language?.name == "PERSIAN"
         val updated = snapshot?.updatedAtEpochMs?.let {
             SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(it))
         } ?: "--:--"
         return RemoteViews(context.packageName, R.layout.widget_phonexray_large).apply {
-            setTextViewText(R.id.widget_large_title, "PhoneXray")
+            setTextViewText(R.id.widget_large_title, "TVXray")
             setTextViewText(R.id.widget_large_battery, snapshot?.batteryPercent?.let { "$it%" } ?: "--")
             setProgressBar(R.id.widget_large_battery_progress, 100, snapshot?.batteryPercent?.coerceIn(0, 100) ?: 0, false)
             setTextViewText(R.id.widget_large_temperature, snapshot?.batteryTemperatureCelsius?.let { String.format(Locale.US, "%.1f°C", it) } ?: "--")
@@ -106,7 +106,7 @@ object PhoneXrayWidgetRenderer {
             setOnClickPendingIntent(R.id.widget_large_root, openAppIntent(context))
             setOnClickPendingIntent(R.id.widget_large_refresh, refreshIntent(context))
             setInt(R.id.widget_large_root, "setLayoutDirection", if (fa) android.view.View.LAYOUT_DIRECTION_RTL else android.view.View.LAYOUT_DIRECTION_LTR)
-            setContentDescription(R.id.widget_large_root, if (fa) "داشبورد کامل مشخصات دستگاه PhoneXray" else "Full PhoneXray device dashboard")
+            setContentDescription(R.id.widget_large_root, if (fa) "داشبورد کامل مشخصات دستگاه TVXray" else "Full TVXray device dashboard")
             applyWidgetCorners(this, R.id.widget_large_root)
         }
     }
@@ -129,27 +129,27 @@ object PhoneXrayWidgetRenderer {
     }
 
     private fun refreshIntent(context: Context): PendingIntent {
-        val intent = Intent(context, PhoneXrayWidgetRefreshReceiver::class.java).apply {
-            action = PhoneXrayWidgetRefreshReceiver.ACTION_REFRESH
+        val intent = Intent(context, TVXrayWidgetRefreshReceiver::class.java).apply {
+            action = TVXrayWidgetRefreshReceiver.ACTION_REFRESH
         }
         return PendingIntent.getBroadcast(context, 7402, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 }
 
-class PhoneXraySmallWidgetProvider : AppWidgetProvider() {
+class TVXraySmallWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
-        PhoneXrayWidgetRenderer.updateAll(context)
+        TVXrayWidgetRenderer.updateAll(context)
     }
 }
 
-class PhoneXrayMediumWidgetProvider : AppWidgetProvider() {
+class TVXrayMediumWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
-        PhoneXrayWidgetRenderer.updateAll(context)
+        TVXrayWidgetRenderer.updateAll(context)
     }
 }
 
-class PhoneXrayLargeWidgetProvider : AppWidgetProvider() {
+class TVXrayLargeWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
-        PhoneXrayWidgetRenderer.updateAll(context)
+        TVXrayWidgetRenderer.updateAll(context)
     }
 }
