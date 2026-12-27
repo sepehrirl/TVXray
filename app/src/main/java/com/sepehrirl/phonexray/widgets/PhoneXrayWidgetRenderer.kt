@@ -14,14 +14,14 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-object TVXrayWidgetRenderer {
+object PhoneXrayWidgetRenderer {
     fun updateAll(context: Context) {
         val appContext = context.applicationContext
         val manager = AppWidgetManager.getInstance(appContext)
-        val snapshot = TVXrayWidgetSnapshotStore.load(appContext)
-        val small = ComponentName(appContext, TVXraySmallWidgetProvider::class.java)
-        val medium = ComponentName(appContext, TVXrayMediumWidgetProvider::class.java)
-        val large = ComponentName(appContext, TVXrayLargeWidgetProvider::class.java)
+        val snapshot = PhoneXrayWidgetSnapshotStore.load(appContext)
+        val small = ComponentName(appContext, PhoneXraySmallWidgetProvider::class.java)
+        val medium = ComponentName(appContext, PhoneXrayMediumWidgetProvider::class.java)
+        val large = ComponentName(appContext, PhoneXrayLargeWidgetProvider::class.java)
         if (manager.getAppWidgetIds(small).isNotEmpty()) {
             manager.updateAppWidget(small, smallViews(appContext, snapshot))
         }
@@ -33,7 +33,7 @@ object TVXrayWidgetRenderer {
         }
     }
 
-    private fun smallViews(context: Context, snapshot: TVXrayWidgetSnapshot?): RemoteViews {
+    private fun smallViews(context: Context, snapshot: PhoneXrayWidgetSnapshot?): RemoteViews {
         val fa = snapshot?.language?.name == "PERSIAN"
         return RemoteViews(context.packageName, R.layout.widget_phonexray_small).apply {
             setTextViewText(R.id.widget_small_title, "TVXray")
@@ -54,7 +54,7 @@ object TVXrayWidgetRenderer {
         }
     }
 
-    private fun mediumViews(context: Context, snapshot: TVXrayWidgetSnapshot?): RemoteViews {
+    private fun mediumViews(context: Context, snapshot: PhoneXrayWidgetSnapshot?): RemoteViews {
         val fa = snapshot?.language?.name == "PERSIAN"
         val updated = snapshot?.updatedAtEpochMs?.let {
             SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(it))
@@ -82,7 +82,7 @@ object TVXrayWidgetRenderer {
         }
     }
 
-    private fun largeViews(context: Context, snapshot: TVXrayWidgetSnapshot?): RemoteViews {
+    private fun largeViews(context: Context, snapshot: PhoneXrayWidgetSnapshot?): RemoteViews {
         val fa = snapshot?.language?.name == "PERSIAN"
         val updated = snapshot?.updatedAtEpochMs?.let {
             SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(it))
@@ -129,27 +129,27 @@ object TVXrayWidgetRenderer {
     }
 
     private fun refreshIntent(context: Context): PendingIntent {
-        val intent = Intent(context, TVXrayWidgetRefreshReceiver::class.java).apply {
-            action = TVXrayWidgetRefreshReceiver.ACTION_REFRESH
+        val intent = Intent(context, PhoneXrayWidgetRefreshReceiver::class.java).apply {
+            action = PhoneXrayWidgetRefreshReceiver.ACTION_REFRESH
         }
         return PendingIntent.getBroadcast(context, 7402, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 }
 
-class TVXraySmallWidgetProvider : AppWidgetProvider() {
+class PhoneXraySmallWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
-        TVXrayWidgetRenderer.updateAll(context)
+        PhoneXrayWidgetRenderer.updateAll(context)
     }
 }
 
-class TVXrayMediumWidgetProvider : AppWidgetProvider() {
+class PhoneXrayMediumWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
-        TVXrayWidgetRenderer.updateAll(context)
+        PhoneXrayWidgetRenderer.updateAll(context)
     }
 }
 
-class TVXrayLargeWidgetProvider : AppWidgetProvider() {
+class PhoneXrayLargeWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
-        TVXrayWidgetRenderer.updateAll(context)
+        PhoneXrayWidgetRenderer.updateAll(context)
     }
 }
