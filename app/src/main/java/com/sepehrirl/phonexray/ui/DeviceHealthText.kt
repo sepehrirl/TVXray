@@ -91,9 +91,9 @@ internal fun toPersianDigits(value: String): String = buildString(value.length) 
 
 internal fun healthAnalysisPrompt(isPersian: Boolean): String =
     if (isPersian) {
-        "گزارش سلامت دستگاه من را بر اساس داده‌های ارسالی PhoneXray بررسی و تحلیل کن. امتیاز کلی، میزان پوشش و اطمینان، نقاط قوت، بخش‌های نیازمند توجه و چند راهکار عملی و ایمن را توضیح بده. اگر داده‌ای نامشخص یا آزمایش‌نشده است، حدس نزن و محدودیت آن را روشن بگو."
+        "گزارش سلامت دستگاه من را بر اساس داده‌های ارسالی TVXray بررسی و تحلیل کن. امتیاز کلی، میزان پوشش و اطمینان، نقاط قوت، بخش‌های نیازمند توجه و چند راهکار عملی و ایمن را توضیح بده. اگر داده‌ای نامشخص یا آزمایش‌نشده است، حدس نزن و محدودیت آن را روشن بگو."
     } else {
-        "Analyze my PhoneXray device health report using the attached diagnostic context. Explain the overall score, coverage and confidence, strengths, areas that need attention, and practical safe recommendations. Do not guess missing or untested data; explain its limitations."
+        "Analyze my TVXray device health report using the attached diagnostic context. Explain the overall score, coverage and confidence, strengths, areas that need attention, and practical safe recommendations. Do not guess missing or untested data; explain its limitations."
     }
 
 internal fun localizedHealthError(error: String, isPersian: Boolean): String {
