@@ -406,14 +406,20 @@ fun PhoneXrayAiScreen(
                                             else -> Icons.Default.Storage
                                         }
                                         var isFocused by remember { mutableStateOf(false) }
+                                        val focusScale by animateFloatAsState(
+                                            targetValue = if (isFocused) 1.035f else 1f,
+                                            animationSpec = spring(dampingRatio = 0.72f, stiffness = 520f),
+                                            label = "tv-ai-prompt-focus-scale"
+                                        )
                                         Surface(
                                             modifier = Modifier.weight(1f)
                                                 .onFocusChanged { isFocused = it.isFocused }
+                                                .graphicsLayer { scaleX = focusScale; scaleY = focusScale }
                                                 .then(if (tvAiPromptFocusBorderWidthDp(isTelevision, isFocused) > 0) Modifier.border(tvAiPromptFocusBorderWidthDp(isTelevision, isFocused).dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(17.dp)) else Modifier)
                                                 .heightIn(min = tvAiPromptMinimumHeightDp(isTelevision).dp)
                                                 .clickable { draft = prompt },
                                             shape = RoundedCornerShape(17.dp),
-                                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.76f),
+                                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f),
                                             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
                                         ) {
                                             Row(
@@ -530,7 +536,7 @@ fun PhoneXrayAiScreen(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(25.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.82f),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.70f),
             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
         ) {
             Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -768,9 +774,15 @@ private fun AiSuggestedPrompts(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEach { suggestion ->
                     var isFocused by remember { mutableStateOf(false) }
+                    val focusScale by animateFloatAsState(
+                        targetValue = if (isFocused) 1.035f else 1f,
+                        animationSpec = spring(dampingRatio = 0.72f, stiffness = 520f),
+                        label = "tv-ai-suggestion-focus-scale"
+                    )
                     Surface(
                         modifier = Modifier.weight(1f)
                             .onFocusChanged { isFocused = it.isFocused }
+                            .graphicsLayer { scaleX = focusScale; scaleY = focusScale }
                             .then(
                                 if (tvAiSuggestionFocusBorderWidthDp(isTelevision, isFocused) > 0) {
                                     Modifier.border(
@@ -783,7 +795,7 @@ private fun AiSuggestedPrompts(
                             .heightIn(min = tvAiSuggestionMinimumHeightDp(isTelevision).dp)
                             .clickable { onSelect(suggestion.text) },
                         shape = RoundedCornerShape(15.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f),
                         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
                     ) {
                         Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
