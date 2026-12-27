@@ -1,4 +1,4 @@
-package com.sepehrirl.tvxray.notifications
+package com.sepehrirl.phonexray.notifications
 
 import android.Manifest
 import android.app.NotificationChannel
@@ -12,16 +12,16 @@ import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.sepehrirl.tvxray.MainActivity
-import com.sepehrirl.tvxray.R
-import com.sepehrirl.tvxray.data.DeviceSnapshot
-import com.sepehrirl.tvxray.domain.AppLanguage
+import com.sepehrirl.phonexray.MainActivity
+import com.sepehrirl.phonexray.R
+import com.sepehrirl.phonexray.data.DeviceSnapshot
+import com.sepehrirl.phonexray.domain.AppLanguage
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 /** Posts the latest snapshot collected while the app is active; never starts background polling. */
-class TVXrayNotificationManager(context: Context) {
+class PhoneXrayNotificationManager(context: Context) {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val notifications = NotificationManagerCompat.from(appContext)
@@ -79,7 +79,7 @@ class TVXrayNotificationManager(context: Context) {
         val lastUpdatedAt = preferences.getLong(KEY_LAST_STATUS_UPDATED_AT, 0L)
         if (lastContent == body && now - lastUpdatedAt < STATUS_REFRESH_MIN_INTERVAL_MS) return
         val notification = NotificationCompat.Builder(appContext, STATUS_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_tvxray)
+            .setSmallIcon(R.drawable.ic_stat_phonexray)
             .setContentTitle(title).setContentText(if (fa) "برای دیدن جزئیات، اعلان را باز کن" else "Expand to see device details")
             .setCustomContentView(statusCompactViews(snapshot, battery, temperature, memory, batteryValue = snapshot.batteryPercent.value, memoryPercent = memoryPercent, language = language))
             .setCustomBigContentView(statusExpandedViews(snapshot, battery, temperature, memory, batteryValue = snapshot.batteryPercent.value, memoryPercent = memoryPercent, updated = updated, language = language))
@@ -107,33 +107,33 @@ class TVXrayNotificationManager(context: Context) {
             "emergency", "shutdown" -> 6
             else -> null
         }
-        val active = TVXrayAlertPolicy.evaluate(
+        val active = PhoneXrayAlertPolicy.evaluate(
             snapshot.batteryPercent.value, snapshot.batteryTemperatureCelsius.value, thermalStatus
         ).map { it.name }.toSet()
         val previous = preferences.getStringSet(KEY_ACTIVE_ALERTS, emptySet()).orEmpty()
         (previous - active).forEach { notifications.cancel(alertNotificationId(it)) }
         (active - previous).forEach { name ->
-            val alert = runCatching { TVXrayAlert.valueOf(name) }.getOrNull() ?: return@forEach
+            val alert = runCatching { PhoneXrayAlert.valueOf(name) }.getOrNull() ?: return@forEach
             postAlert(alert, language, snapshot)
         }
         preferences.edit().putStringSet(KEY_ACTIVE_ALERTS, active).apply()
     }
 
-    private fun postAlert(alert: TVXrayAlert, language: AppLanguage, snapshot: DeviceSnapshot) {
+    private fun postAlert(alert: PhoneXrayAlert, language: AppLanguage, snapshot: DeviceSnapshot) {
         val fa = language == AppLanguage.PERSIAN
         val (title, message) = when (alert) {
-            TVXrayAlert.LOW_BATTERY -> if (fa)
+            PhoneXrayAlert.LOW_BATTERY -> if (fa)
                 "باتری رو به اتمام است" to "سطح باتری به ${snapshot.batteryPercent.value}% رسیده است."
             else "Battery is low" to "Battery level is ${snapshot.batteryPercent.value}%."
-            TVXrayAlert.HIGH_BATTERY_TEMPERATURE -> if (fa)
+            PhoneXrayAlert.HIGH_BATTERY_TEMPERATURE -> if (fa)
                 "دمای باتری بالاست" to "دمای گزارش‌شده باتری ${snapshot.batteryTemperatureCelsius.value}°C است."
             else "Battery temperature is high" to "Reported battery temperature is ${snapshot.batteryTemperatureCelsius.value}°C."
-            TVXrayAlert.SEVERE_THERMAL_STATUS -> if (fa)
+            PhoneXrayAlert.SEVERE_THERMAL_STATUS -> if (fa)
                 "هشدار حرارتی دستگاه" to "اندروید وضعیت حرارتی شدید یا بالاتر گزارش کرده است."
             else "Device thermal warning" to "Android reports severe or higher thermal status."
         }
         val notification = NotificationCompat.Builder(appContext, ALERTS_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_tvxray)
+            .setSmallIcon(R.drawable.ic_stat_phonexray)
             .setContentTitle(title).setContentText(if (fa) "برای جزئیات، اعلان را باز کن" else "Expand for details")
             .setCustomContentView(alertCompactViews(title, language))
             .setCustomBigContentView(alertExpandedViews(title, message, language))
@@ -247,15 +247,15 @@ class TVXrayNotificationManager(context: Context) {
     private fun alertNotificationId(alert: String) = ALERT_NOTIFICATION_BASE + alert.hashCode().and(0x7fff)
 
     companion object {
-        private const val PREFS_NAME = "tvxray_notification_preferences"
+        private const val PREFS_NAME = "phonexray_notification_preferences"
         private const val KEY_STATUS_ENABLED = "status_notification_enabled"
         private const val KEY_ALERTS_ENABLED = "device_alerts_enabled"
         private const val KEY_ACTIVE_ALERTS = "active_alerts"
         private const val KEY_LAST_STATUS_CONTENT = "last_status_content"
         private const val KEY_LAST_STATUS_UPDATED_AT = "last_status_updated_at"
         private const val STATUS_REFRESH_MIN_INTERVAL_MS = 60_000L
-        private const val STATUS_CHANNEL_ID = "tvxray_device_status"
-        private const val ALERTS_CHANNEL_ID = "tvxray_device_alerts"
+        private const val STATUS_CHANNEL_ID = "phonexray_device_status"
+        private const val ALERTS_CHANNEL_ID = "phonexray_device_alerts"
         private const val STATUS_NOTIFICATION_ID = 7100
         private const val ALERT_NOTIFICATION_BASE = 7200
         private const val OPEN_APP_REQUEST_CODE = 7300
