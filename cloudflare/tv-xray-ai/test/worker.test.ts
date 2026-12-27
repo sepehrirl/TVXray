@@ -8,7 +8,7 @@ function request(path: string, init?: RequestInit): Request {
   return new Request("https://tv-xray-ai.test" + path, { ...init, headers });
 }
 function environment() {
-  const run = vi.fn(async () => ({ response: "سلام! تلویزیونت را بررسی می‌کنیم." }));
+  const run = vi.fn(async (_model: string, _input: { messages: Array<{ role: string; content: string }>; max_tokens: number }) => ({ response: "سلام! تلویزیونت را بررسی می‌کنیم." }));
   return { env: { AI: { run }, MODEL_NAME: "test-model" } as unknown as Env, run };
 }
 
