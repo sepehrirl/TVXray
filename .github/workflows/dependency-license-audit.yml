@@ -7,7 +7,7 @@ on:
       - "build.gradle.kts"
       - "settings.gradle.kts"
       - "gradle/**"
-      - "cloudflare/phone-xray-ai/**"
+      - "cloudflare/tv-xray-ai/**"
       - ".github/workflows/dependency-license-audit.yml"
   workflow_dispatch:
 
@@ -42,7 +42,7 @@ jobs:
           node-version: "22"
 
       - name: Resolve Worker dependencies and generate license inventory
-        working-directory: cloudflare/phone-xray-ai
+        working-directory: cloudflare/tv-xray-ai
         run: |
           set -euo pipefail
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
@@ -56,7 +56,7 @@ jobs:
           android = json.loads(Path('../../app/build/reports/dependency-license/android-dependencies.json').read_text())
           android_missing = [item.get('moduleName', '<unknown>') for item in android.get('dependencies', []) if not item.get('moduleLicense') or not item.get('moduleLicenseUrl')]
           worker = json.loads(Path('worker-all-licenses.json').read_text())
-          worker_missing = [name for name, item in worker.items() if name != 'phone-xray-ai-worker@1.0.0' and not item.get('licenses')]
+          worker_missing = [name for name, item in worker.items() if name != 'tv-xray-ai-worker@1.0.0' and not item.get('licenses')]
           if android_missing or worker_missing:
               raise SystemExit(f'Missing license metadata. Android: {android_missing}; Worker: {worker_missing}')
           print(f'License metadata present for {len(android.get("dependencies", []))} Android artifacts and {len(worker) - 1} Worker toolchain packages.')
@@ -67,11 +67,11 @@ jobs:
       - name: Upload resolved dependency and license reports
         uses: actions/upload-artifact@v4
         with:
-          name: PhoneXray-dependency-license-audit
+          name: TVXray-dependency-license-audit
           path: |
             app/build/reports/dependency-license/**
-            cloudflare/phone-xray-ai/package-lock.json
-            cloudflare/phone-xray-ai/worker-all-licenses.json
-            cloudflare/phone-xray-ai/worker-production-licenses.json
+            cloudflare/tv-xray-ai/package-lock.json
+            cloudflare/tv-xray-ai/worker-all-licenses.json
+            cloudflare/tv-xray-ai/worker-production-licenses.json
           if-no-files-found: error
           retention-days: 14
