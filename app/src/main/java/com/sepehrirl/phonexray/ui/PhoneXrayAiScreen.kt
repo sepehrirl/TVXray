@@ -401,9 +401,9 @@ fun PhoneXrayAiScreen(
                                     pair.forEachIndexed { itemIndex, prompt ->
                                         val icon = when ((index * 2) + itemIndex) {
                                             0 -> Icons.Default.Devices
-                                            1 -> Icons.Default.BatteryChargingFull
-                                            2 -> Icons.Default.Speed
-                                            else -> Icons.Default.Wifi
+                                            1 -> Icons.Default.Speed
+                                            2 -> Icons.Default.Wifi
+                                            else -> Icons.Default.Storage
                                         }
                                         var isFocused by remember { mutableStateOf(false) }
                                         Surface(
@@ -682,76 +682,65 @@ private fun AiWelcomeHero(isPersian: Boolean, isTelevision: Boolean, hasDeviceCo
     }
 }
 
-internal enum class AiSuggestionIcon { DEVICE, BATTERY, PERFORMANCE, NETWORK, STORAGE, DIAGNOSTICS }
+internal enum class AiSuggestionIcon { DEVICE, PERFORMANCE, NETWORK, STORAGE, DIAGNOSTICS }
 
 internal data class AiSuggestedPrompt(val text: String, val icon: AiSuggestionIcon)
 
 internal fun suggestedPromptsFor(lastQuestion: String, isPersian: Boolean, isTelevision: Boolean = true): List<AiSuggestedPrompt> {
-    if (isTelevision) return if (isPersian) listOf(
-        AiSuggestedPrompt("وضعیت خروجی تصویر و وضوح نمایشگر را بررسی کن", AiSuggestionIcon.DEVICE),
-        AiSuggestedPrompt("چرا رابط کاربری Android TV کند شده؟", AiSuggestionIcon.PERFORMANCE),
-        AiSuggestedPrompt("قدرت Wi-Fi و پایداری اینترنت را تحلیل کن", AiSuggestionIcon.NETWORK),
-        AiSuggestedPrompt("فضای ذخیره‌سازی و حافظهٔ آزاد چقدر است؟", AiSuggestionIcon.STORAGE),
-        AiSuggestedPrompt("وضعیت دما و منابع سخت‌افزاری را بررسی کن", AiSuggestionIcon.PERFORMANCE),
-        AiSuggestedPrompt("چه تست‌های دیگری برای تلویزیون انجام بدهم؟", AiSuggestionIcon.DIAGNOSTICS)
-    ) else listOf(
-        AiSuggestedPrompt("Check display output and resolution", AiSuggestionIcon.DEVICE),
-        AiSuggestedPrompt("Why is the Android TV interface slow?", AiSuggestionIcon.PERFORMANCE),
-        AiSuggestedPrompt("Analyze Wi-Fi strength and internet stability", AiSuggestionIcon.NETWORK),
-        AiSuggestedPrompt("How much storage space is available?", AiSuggestionIcon.STORAGE),
-        AiSuggestedPrompt("Check thermal and hardware resource status", AiSuggestionIcon.PERFORMANCE),
-        AiSuggestedPrompt("Which other TV diagnostics should I run?", AiSuggestionIcon.DIAGNOSTICS)
-    )
     val question = lastQuestion.lowercase()
-    val batteryTopic = listOf("باتری", "شارژ", "داغ", "battery", "charge", "heat", "hot").any { question.contains(it) }
     val networkTopic = listOf("وای", "شبکه", "اینترنت", "wifi", "wi-fi", "network", "signal", "internet").any(question::contains)
+    val performanceTopic = listOf("کند", "داغ", "لگ", "slow", "hot", "heat", "performance", "lag").any(question::contains)
+    if (isPersian) {
+        return when {
+            networkTopic -> listOf(
+                AiSuggestedPrompt("قدرت Wi-Fi و پایداری اینترنت را بررسی کن", AiSuggestionIcon.NETWORK),
+                AiSuggestedPrompt("چرا اتصال اینترنت تلویزیون قطع می‌شود؟", AiSuggestionIcon.NETWORK),
+                AiSuggestedPrompt("تنظیمات شبکه Android TV را توضیح بده", AiSuggestionIcon.DIAGNOSTICS),
+                AiSuggestedPrompt("وضعیت فضای ذخیره‌سازی را بررسی کن", AiSuggestionIcon.STORAGE),
+                AiSuggestedPrompt("عملکرد پردازنده و گرافیک را تحلیل کن", AiSuggestionIcon.PERFORMANCE),
+                AiSuggestedPrompt("یک گزارش کامل از وضعیت تلویزیون بده", AiSuggestionIcon.DEVICE)
+            )
+            performanceTopic -> listOf(
+                AiSuggestedPrompt("مصرف RAM و پردازنده را بررسی کن", AiSuggestionIcon.PERFORMANCE),
+                AiSuggestedPrompt("وضعیت دما و تهویه را تحلیل کن", AiSuggestionIcon.PERFORMANCE),
+                AiSuggestedPrompt("فضای ذخیره‌سازی آزاد چقدر است؟", AiSuggestionIcon.STORAGE),
+                AiSuggestedPrompt("وضعیت Wi-Fi را بررسی کن", AiSuggestionIcon.NETWORK),
+                AiSuggestedPrompt("خروجی تصویر و وضوح نمایشگر را توضیح بده", AiSuggestionIcon.DEVICE),
+                AiSuggestedPrompt("چه تستی برای بررسی بیشتر انجام بدهم؟", AiSuggestionIcon.DIAGNOSTICS)
+            )
+            else -> listOf(
+                AiSuggestedPrompt("مدل و نسخه اندروید تلویزیون من چیست؟", AiSuggestionIcon.DEVICE),
+                AiSuggestedPrompt("وضعیت خروجی تصویر و وضوح نمایشگر را بررسی کن", AiSuggestionIcon.DEVICE),
+                AiSuggestedPrompt("قدرت Wi-Fi و پایداری اینترنت را تحلیل کن", AiSuggestionIcon.NETWORK),
+                AiSuggestedPrompt("فضای ذخیره‌سازی و حافظه آزاد چقدر است؟", AiSuggestionIcon.STORAGE),
+                AiSuggestedPrompt("وضعیت دما و منابع سخت‌افزاری را بررسی کن", AiSuggestionIcon.PERFORMANCE),
+                AiSuggestedPrompt("چه تست‌های دیگری برای تلویزیون انجام بدهم؟", AiSuggestionIcon.DIAGNOSTICS)
+            )
+        }
+    }
     return when {
-        batteryTopic && isPersian -> listOf(
-            AiSuggestedPrompt("سلامت و ظرفیت باتری را بررسی کن", AiSuggestionIcon.BATTERY),
-            AiSuggestedPrompt("چرا تلویزیون بیش از حد گرم می‌شود؟", AiSuggestionIcon.PERFORMANCE),
-            AiSuggestedPrompt("چطور مصرف باتری را کمتر کنم؟", AiSuggestionIcon.BATTERY),
-            AiSuggestedPrompt("وضعیت حافظه و فضای خالی را تحلیل کن", AiSuggestionIcon.STORAGE),
-            AiSuggestedPrompt("عملکرد RAM و پردازنده را بررسی کن", AiSuggestionIcon.PERFORMANCE),
-            AiSuggestedPrompt("چه تست دیگری برای تلویزیون پیشنهاد می‌کنی؟", AiSuggestionIcon.DIAGNOSTICS)
-        )
-        networkTopic && isPersian -> listOf(
-            AiSuggestedPrompt("وضعیت وای‌فای و قدرت سیگنال را بررسی کن", AiSuggestionIcon.NETWORK),
-            AiSuggestedPrompt("چرا اتصال اینترنت تلویزیون قطع و وصل می‌شود؟", AiSuggestionIcon.NETWORK),
-            AiSuggestedPrompt("تنظیمات شبکه را چطور بهینه کنم؟", AiSuggestionIcon.DIAGNOSTICS),
-            AiSuggestedPrompt("مصرف باتری هنگام استفاده از شبکه چقدر است؟", AiSuggestionIcon.BATTERY),
-            AiSuggestedPrompt("عملکرد پردازنده و گرافیک تلویزیون را بررسی کن", AiSuggestionIcon.PERFORMANCE),
-            AiSuggestedPrompt("یک گزارش کامل از وضعیت تلویزیون بده", AiSuggestionIcon.DEVICE)
-        )
-        isPersian -> listOf(
-            AiSuggestedPrompt("مدل و مشخصات سخت‌افزاری تلویزیون من چیست؟", AiSuggestionIcon.DEVICE),
-            AiSuggestedPrompt("سلامت باتری و وضعیت شارژ را بررسی کن", AiSuggestionIcon.BATTERY),
-            AiSuggestedPrompt("عملکرد پردازنده و RAM چطور است؟", AiSuggestionIcon.PERFORMANCE),
-            AiSuggestedPrompt("وضعیت وای‌فای و شبکه را تحلیل کن", AiSuggestionIcon.NETWORK),
-            AiSuggestedPrompt("فضای ذخیره‌سازی را بررسی و راهکار بده", AiSuggestionIcon.STORAGE),
-            AiSuggestedPrompt("چه آزمایش‌هایی برای تلویزیون انجام بدهم؟", AiSuggestionIcon.DIAGNOSTICS)
-        )
-        batteryTopic -> listOf(
-            AiSuggestedPrompt("Check thermal and power status", AiSuggestionIcon.BATTERY),
-            AiSuggestedPrompt("Why is my TV overheating?", AiSuggestionIcon.PERFORMANCE),
-            AiSuggestedPrompt("How can I reduce Android TV background activity?", AiSuggestionIcon.BATTERY),
-            AiSuggestedPrompt("Analyze storage and free space", AiSuggestionIcon.STORAGE),
-            AiSuggestedPrompt("Check RAM and processor performance", AiSuggestionIcon.PERFORMANCE),
-            AiSuggestedPrompt("What other device test do you recommend?", AiSuggestionIcon.DIAGNOSTICS)
-        )
         networkTopic -> listOf(
-            AiSuggestedPrompt("Check Wi-Fi status and signal strength", AiSuggestionIcon.NETWORK),
-            AiSuggestedPrompt("Why does my TV Wi-Fi disconnect?", AiSuggestionIcon.NETWORK),
-            AiSuggestedPrompt("How can I optimize network settings?", AiSuggestionIcon.DIAGNOSTICS),
-            AiSuggestedPrompt("How can I improve network stability on my TV?", AiSuggestionIcon.BATTERY),
-            AiSuggestedPrompt("Analyze processor and device performance", AiSuggestionIcon.PERFORMANCE),
-            AiSuggestedPrompt("Give me a complete device status report", AiSuggestionIcon.DEVICE)
+            AiSuggestedPrompt("Check Wi-Fi strength and internet stability", AiSuggestionIcon.NETWORK),
+            AiSuggestedPrompt("Why does my TV internet disconnect?", AiSuggestionIcon.NETWORK),
+            AiSuggestedPrompt("Explain Android TV network settings", AiSuggestionIcon.DIAGNOSTICS),
+            AiSuggestedPrompt("Check available storage space", AiSuggestionIcon.STORAGE),
+            AiSuggestedPrompt("Analyze CPU and graphics performance", AiSuggestionIcon.PERFORMANCE),
+            AiSuggestedPrompt("Give me a complete TV status report", AiSuggestionIcon.DEVICE)
+        )
+        performanceTopic -> listOf(
+            AiSuggestedPrompt("Check RAM and processor usage", AiSuggestionIcon.PERFORMANCE),
+            AiSuggestedPrompt("Analyze thermal status and ventilation", AiSuggestionIcon.PERFORMANCE),
+            AiSuggestedPrompt("How much storage is available?", AiSuggestionIcon.STORAGE),
+            AiSuggestedPrompt("Check Wi-Fi status", AiSuggestionIcon.NETWORK),
+            AiSuggestedPrompt("Explain display output and resolution", AiSuggestionIcon.DEVICE),
+            AiSuggestedPrompt("Which diagnostic should I run next?", AiSuggestionIcon.DIAGNOSTICS)
         )
         else -> listOf(
-            AiSuggestedPrompt("What is my TV model and hardware?", AiSuggestionIcon.DEVICE),
-            AiSuggestedPrompt("Check thermal and power status", AiSuggestionIcon.BATTERY),
-            AiSuggestedPrompt("Analyze processor and RAM performance", AiSuggestionIcon.PERFORMANCE),
-            AiSuggestedPrompt("Analyze Wi-Fi and network status", AiSuggestionIcon.NETWORK),
-            AiSuggestedPrompt("Check storage and available space", AiSuggestionIcon.STORAGE),
+            AiSuggestedPrompt("What is my TV model and Android version?", AiSuggestionIcon.DEVICE),
+            AiSuggestedPrompt("Check display output and resolution", AiSuggestionIcon.DEVICE),
+            AiSuggestedPrompt("Analyze Wi-Fi and internet stability", AiSuggestionIcon.NETWORK),
+            AiSuggestedPrompt("Check available storage space", AiSuggestionIcon.STORAGE),
+            AiSuggestedPrompt("Check thermal and hardware resources", AiSuggestionIcon.PERFORMANCE),
             AiSuggestedPrompt("Which Android TV diagnostics should I run?", AiSuggestionIcon.DIAGNOSTICS)
         )
     }
@@ -759,7 +748,7 @@ internal fun suggestedPromptsFor(lastQuestion: String, isPersian: Boolean, isTel
 
 private fun aiSuggestionIcon(icon: AiSuggestionIcon): ImageVector = when (icon) {
     AiSuggestionIcon.DEVICE -> Icons.Default.Devices
-    AiSuggestionIcon.BATTERY -> Icons.Default.BatteryChargingFull
+    AiSuggestionIcon.PERFORMANCE -> Icons.Default.Speed
     AiSuggestionIcon.PERFORMANCE -> Icons.Default.Speed
     AiSuggestionIcon.NETWORK -> Icons.Default.Wifi
     AiSuggestionIcon.STORAGE -> Icons.Default.Storage
