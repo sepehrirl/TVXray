@@ -1,0 +1,33 @@
+name: TVXray AI Worker
+
+on:
+  push:
+    branches: [main, feat/tv-control-center-layout]
+    paths:
+      - "cloudflare/tv-xray-ai/**"
+      - ".github/workflows/tv-xray-ai-worker.yml"
+  pull_request:
+    paths:
+      - "cloudflare/tv-xray-ai/**"
+      - ".github/workflows/tv-xray-ai-worker.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloudflare/tv-xray-ai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: cloudflare/tv-xray-ai/package-lock.json
+      - run: npm install
+      - run: npm test
+      - run: npm run typecheck
