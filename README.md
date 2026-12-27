@@ -2,7 +2,7 @@
 
 **Know your TV. Down to its core.**
 
-TVXray is the Android TV / Google TV sibling in the Xray product family. This repository began as an exact PhoneXray experimental snapshot and is being adapted for television hardware, large-screen viewing, and remote-first navigation. The Android TV build is the first platform target; Samsung Tizen and LG webOS require separate platform implementations.
+TVXray is the Android TV / Google TV sibling in the Xray product family. This is a TV-first Android TV / Google TV diagnostics application, designed for large-screen viewing and remote-first navigation. The Android TV build is the first platform target; Samsung Tizen and LG webOS require separate platform implementations.
 
 ## Platform scope\n\n- Android TV / Google TV is the first native target.\n- Samsung Tizen and LG webOS require separate app implementations and are not supported by this Android APK.\n- Current diagnostics report information exposed by the Android TV device itself. They do not automatically reveal the specifications or health of an external TV panel connected over HDMI.\n\n## Project status
 
@@ -12,7 +12,7 @@ Active MVP development. The app currently includes a native device overview, a s
 
 - Native Android; no web wrapper.
 - Core diagnostics, reports, and saved history are processed locally and can be used offline.
-- The optional AI assistant still points to the PhoneXray Cloudflare Worker in this test build; its guidance is phone-focused and must not be treated as TV diagnostics.
+- The optional assistant uses the dedicated TVXray Cloudflare Worker with an Android TV-specific system prompt and TV-only diagnostic context.
 - No root access.
 - No fabricated hardware values: unsupported or restricted readings are explicitly labelled.
 - Each diagnostic reading records its source, status, confidence, and capture time.
@@ -24,7 +24,7 @@ PhoneXray-owned source code is licensed under the MIT License; third-party asset
 
 ## Online AI service
 
-The core diagnostics, reports, and saved history work locally. In this test build, the optional AI assistant still requires an internet connection and sends the recent messages in the current conversation (up to 12) to the PhoneXray Cloudflare Worker for each reply. Its system prompt and service identity remain PhoneXray-specific, so TV-related AI answers are not supported or validated yet. The current conversation exists only in app memory; it is not saved as chat history and is cleared when you start a new chat or the app process ends. A minimized device summary is sent by default only after the user approves the first-use disclosure; users can turn it off at any time in Settings or on the AI screen. The Worker does not persist conversations or log prompt contents. The preferred model is DeepSeek V4.1 Flash 1214; if the account cannot use it, the Worker falls back to GLM-4.7 Flash. The preferred model may require paid Cloudflare AI access. The service endpoint is public and subject to availability, usage limits, and Cloudflare's service terms. Do not send passwords, account credentials, or other sensitive information to the assistant.
+The core diagnostics, reports, and saved history work locally. The optional TVXray AI assistant requires an internet connection and sends up to 12 recent messages to the dedicated TVXray Cloudflare Worker for each reply. When the user explicitly approves sharing, a minimized Android TV diagnostics snapshot is included. The Worker does not persist conversations or prompt contents. The current conversation exists only in app memory; it is not saved as chat history and is cleared when you start a new chat or the app process ends. Device context is requested with explicit consent for each new conversation or message-sharing decision; users can continue without sharing. The Worker does not persist conversations or log prompt contents. The preferred model is DeepSeek V4.1 Flash 1214; if the account cannot use it, the Worker falls back to GLM-4.7 Flash. The preferred model may require paid Cloudflare AI access. The service endpoint is public and subject to availability, usage limits, and Cloudflare's service terms. Do not send passwords, account credentials, or other sensitive information to the assistant.
 
 ## Build
 
@@ -66,7 +66,7 @@ Android does not expose every chipset, GPU, CPU frequency, battery-health, or th
 
 ## Privacy and support
 
-Core diagnostics and saved reports are processed and stored locally. A minimal widget snapshot and notification preferences are also stored in app-private storage on this device. The smart status notification and widgets show the latest snapshot collected while the app is active; widgets support manual refresh and Android-managed periodic updates. TVXray does not run continuous background polling for these features. Device alerts are evaluated when diagnostics refresh in the app. The optional online AI assistant sends the messages you submit to the PhoneXray Cloudflare Worker for inference. A short hardware summary is enabled by default after the first-use approval prompt; users can disable it in Settings or the AI screen. TVXray does not require an account and does not include ads or advertising-ID tracking.
+Core diagnostics and saved reports are processed and stored locally. A minimal widget snapshot and notification preferences are also stored in app-private storage on this device. The smart status notification and widgets show the latest snapshot collected while the app is active; widgets support manual refresh and Android-managed periodic updates. TVXray does not run continuous background polling for these features. Device alerts are evaluated when diagnostics refresh in the app. The optional online AI assistant sends submitted messages to the dedicated TVXray Cloudflare Worker. A minimized Android TV technical summary is sent only after explicit consent for the request. TVXray does not require an account and does not include ads or advertising-ID tracking.
 
 The app uses Android internet and network-state permissions. Android's notification permission is requested only when you turn on notifications in Settings. It does not request contacts, SMS, call logs, location, camera, or microphone access.
 
