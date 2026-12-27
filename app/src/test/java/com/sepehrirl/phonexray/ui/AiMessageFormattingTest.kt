@@ -47,8 +47,8 @@ class AiMessageFormattingTest {
     }
 
     @Test
-    fun deviceSuggestionsOfferSixDistinctFollowUpsWithIcons() {
-        val suggestions = suggestedPromptsFor("باتری گوشی زود خالی می‌شود", isPersian = true)
+    fun tvSuggestionsOfferSixDistinctFollowUpsWithIcons() {
+        val suggestions = suggestedPromptsFor("رابط کاربری تلویزیون کند است", isPersian = true, isTelevision = true)
 
         assertEquals(6, suggestions.size)
         assertEquals(6, suggestions.map { it.text }.distinct().size)
@@ -56,19 +56,18 @@ class AiMessageFormattingTest {
     }
 
     @Test
-    fun deviceSuggestionsAdaptToTheLatestQuestion() {
-        val batterySuggestions = suggestedPromptsFor("باتری گوشی داغ می‌شود", isPersian = true)
-        val networkSuggestions = suggestedPromptsFor("وای فای قطع و وصل می‌شود", isPersian = true)
+    fun tvSuggestionsStayWithinAndroidTvScope() {
+        val tvSuggestions = suggestedPromptsFor("وای فای قطع و وصل می‌شود", isPersian = true, isTelevision = true)
 
-        assertTrue(batterySuggestions.any { it.text.contains("باتری") })
-        assertTrue(networkSuggestions.any { it.text.contains("شبکه") || it.text.contains("وای‌فای") })
+        assertTrue(tvSuggestions.any { it.text.contains("Android TV") || it.text.contains("Wi-Fi") || it.text.contains("تلویزیون") })
+        assertFalse(tvSuggestions.any { it.text.contains("گوشی") || it.text.contains("موبایل") })
     }
 
     @Test
-    fun deviceSuggestionsSupportEnglish() {
-        val suggestions = suggestedPromptsFor("My Wi-Fi keeps disconnecting", isPersian = false)
+    fun tvSuggestionsSupportEnglish() {
+        val suggestions = suggestedPromptsFor("My Wi-Fi keeps disconnecting", isPersian = false, isTelevision = true)
 
         assertEquals(6, suggestions.size)
-        assertTrue(suggestions.any { it.text.contains("network", ignoreCase = true) })
+        assertTrue(suggestions.any { it.text.contains("TV", ignoreCase = true) || it.text.contains("Wi-Fi", ignoreCase = true) })
     }
 }
