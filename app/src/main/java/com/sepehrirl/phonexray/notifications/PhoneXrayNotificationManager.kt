@@ -1,4 +1,4 @@
-package com.sepehrirl.phonexray.notifications
+package com.sepehrirl.tvxray.notifications
 
 import android.Manifest
 import android.app.NotificationChannel
@@ -12,16 +12,16 @@ import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.sepehrirl.phonexray.MainActivity
-import com.sepehrirl.phonexray.R
-import com.sepehrirl.phonexray.data.DeviceSnapshot
-import com.sepehrirl.phonexray.domain.AppLanguage
+import com.sepehrirl.tvxray.MainActivity
+import com.sepehrirl.tvxray.R
+import com.sepehrirl.tvxray.data.DeviceSnapshot
+import com.sepehrirl.tvxray.domain.AppLanguage
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 /** Posts the latest snapshot collected while the app is active; never starts background polling. */
-class PhoneXrayNotificationManager(context: Context) {
+class TVXrayNotificationManager(context: Context) {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val notifications = NotificationManagerCompat.from(appContext)
@@ -70,7 +70,7 @@ class PhoneXrayNotificationManager(context: Context) {
             (((total - available).coerceAtLeast(0L) * 100L) / total).toInt().coerceIn(0, 100)
         } else null
         val memory = memoryPercent?.let { "$it%" } ?: unavailable(fa)
-        val title = if (fa) "وضعیت دستگاه • PhoneXray" else "Device status • PhoneXray"
+        val title = if (fa) "وضعیت دستگاه • TVXray" else "Device status • TVXray"
         val body = if (fa) "باتری $battery  ·  دما $temperature  ·  رم مصرف‌شده $memory"
             else "Battery $battery  ·  Temperature $temperature  ·  RAM used $memory"
         val now = System.currentTimeMillis()
@@ -79,7 +79,7 @@ class PhoneXrayNotificationManager(context: Context) {
         val lastUpdatedAt = preferences.getLong(KEY_LAST_STATUS_UPDATED_AT, 0L)
         if (lastContent == body && now - lastUpdatedAt < STATUS_REFRESH_MIN_INTERVAL_MS) return
         val notification = NotificationCompat.Builder(appContext, STATUS_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_phonexray)
+            .setSmallIcon(R.drawable.ic_stat_tvxray)
             .setContentTitle(title).setContentText(if (fa) "برای دیدن جزئیات، اعلان را باز کن" else "Expand to see device details")
             .setCustomContentView(statusCompactViews(snapshot, battery, temperature, memory, batteryValue = snapshot.batteryPercent.value, memoryPercent = memoryPercent, language = language))
             .setCustomBigContentView(statusExpandedViews(snapshot, battery, temperature, memory, batteryValue = snapshot.batteryPercent.value, memoryPercent = memoryPercent, updated = updated, language = language))
@@ -107,33 +107,33 @@ class PhoneXrayNotificationManager(context: Context) {
             "emergency", "shutdown" -> 6
             else -> null
         }
-        val active = PhoneXrayAlertPolicy.evaluate(
+        val active = TVXrayAlertPolicy.evaluate(
             snapshot.batteryPercent.value, snapshot.batteryTemperatureCelsius.value, thermalStatus
         ).map { it.name }.toSet()
         val previous = preferences.getStringSet(KEY_ACTIVE_ALERTS, emptySet()).orEmpty()
         (previous - active).forEach { notifications.cancel(alertNotificationId(it)) }
         (active - previous).forEach { name ->
-            val alert = runCatching { PhoneXrayAlert.valueOf(name) }.getOrNull() ?: return@forEach
+            val alert = runCatching { TVXrayAlert.valueOf(name) }.getOrNull() ?: return@forEach
             postAlert(alert, language, snapshot)
         }
         preferences.edit().putStringSet(KEY_ACTIVE_ALERTS, active).apply()
     }
 
-    private fun postAlert(alert: PhoneXrayAlert, language: AppLanguage, snapshot: DeviceSnapshot) {
+    private fun postAlert(alert: TVXrayAlert, language: AppLanguage, snapshot: DeviceSnapshot) {
         val fa = language == AppLanguage.PERSIAN
         val (title, message) = when (alert) {
-            PhoneXrayAlert.LOW_BATTERY -> if (fa)
+            TVXrayAlert.LOW_BATTERY -> if (fa)
                 "باتری رو به اتمام است" to "سطح باتری به ${snapshot.batteryPercent.value}% رسیده است."
             else "Battery is low" to "Battery level is ${snapshot.batteryPercent.value}%."
-            PhoneXrayAlert.HIGH_BATTERY_TEMPERATURE -> if (fa)
+            TVXrayAlert.HIGH_BATTERY_TEMPERATURE -> if (fa)
                 "دمای باتری بالاست" to "دمای گزارش‌شده باتری ${snapshot.batteryTemperatureCelsius.value}°C است."
             else "Battery temperature is high" to "Reported battery temperature is ${snapshot.batteryTemperatureCelsius.value}°C."
-            PhoneXrayAlert.SEVERE_THERMAL_STATUS -> if (fa)
+            TVXrayAlert.SEVERE_THERMAL_STATUS -> if (fa)
                 "هشدار حرارتی دستگاه" to "اندروید وضعیت حرارتی شدید یا بالاتر گزارش کرده است."
             else "Device thermal warning" to "Android reports severe or higher thermal status."
         }
         val notification = NotificationCompat.Builder(appContext, ALERTS_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_phonexray)
+            .setSmallIcon(R.drawable.ic_stat_tvxray)
             .setContentTitle(title).setContentText(if (fa) "برای جزئیات، اعلان را باز کن" else "Expand for details")
             .setCustomContentView(alertCompactViews(title, language))
             .setCustomBigContentView(alertExpandedViews(title, message, language))
@@ -158,7 +158,7 @@ class PhoneXrayNotificationManager(context: Context) {
         language: AppLanguage
     ): RemoteViews = RemoteViews(appContext.packageName, R.layout.notification_status_compact).apply {
         val fa = language == AppLanguage.PERSIAN
-        setTextViewText(R.id.notification_status_title, if (fa) "PhoneXray • برای دیدن جزئیات، اعلان را گسترش بده" else "PhoneXray • Expand to view device details")
+        setTextViewText(R.id.notification_status_title, if (fa) "TVXray • برای دیدن جزئیات، اعلان را گسترش بده" else "TVXray • Expand to view device details")
         setTextViewText(R.id.notification_status_cta, if (fa) "گسترش ↑" else "EXPAND ↑")
     }
 
@@ -173,7 +173,7 @@ class PhoneXrayNotificationManager(context: Context) {
         language: AppLanguage
     ): RemoteViews = RemoteViews(appContext.packageName, R.layout.notification_status_expanded).apply {
         val fa = language == AppLanguage.PERSIAN
-        setTextViewText(R.id.notification_expanded_title, if (fa) "PhoneXray • نمای دستگاه" else "PhoneXray • DEVICE SNAPSHOT")
+        setTextViewText(R.id.notification_expanded_title, if (fa) "TVXray • نمای دستگاه" else "TVXray • DEVICE SNAPSHOT")
         setTextViewText(R.id.notification_expanded_updated, if (fa) "آخرین بررسی: $updated" else "Last checked: $updated")
         setTextViewText(R.id.notification_expanded_battery_label, if (fa) "باتری" else "BATTERY")
         setTextViewText(R.id.notification_expanded_temperature_label, if (fa) "دما" else "TEMPERATURE")
@@ -181,7 +181,7 @@ class PhoneXrayNotificationManager(context: Context) {
         setTextViewText(R.id.notification_expanded_battery, battery)
         setTextViewText(R.id.notification_expanded_temperature, temperature)
         setTextViewText(R.id.notification_expanded_ram, memory)
-        setTextViewText(R.id.notification_expanded_footer, if (fa) "باز کردن گزارش کامل در PhoneXray  ←" else "Open full report in PhoneXray  →")
+        setTextViewText(R.id.notification_expanded_footer, if (fa) "باز کردن گزارش کامل در TVXray  ←" else "Open full report in TVXray  →")
         setProgressBar(R.id.notification_expanded_battery_progress, 100, batteryValue?.coerceIn(0, 100) ?: 0, false)
         setProgressBar(R.id.notification_expanded_ram_progress, 100, memoryPercent?.coerceIn(0, 100) ?: 0, false)
         setOnClickPendingIntent(R.id.notification_expanded_footer, openAppPendingIntent())
@@ -190,17 +190,17 @@ class PhoneXrayNotificationManager(context: Context) {
     private fun alertCompactViews(title: String, language: AppLanguage): RemoteViews =
         RemoteViews(appContext.packageName, R.layout.notification_alert_compact).apply {
             val fa = language == AppLanguage.PERSIAN
-            setTextViewText(R.id.notification_alert_compact_title, if (fa) "PhoneXray • $title" else "PhoneXray • $title")
+            setTextViewText(R.id.notification_alert_compact_title, if (fa) "TVXray • $title" else "TVXray • $title")
             setTextViewText(R.id.notification_alert_compact_cta, if (fa) "باز کن ↑" else "EXPAND ↑")
         }
 
     private fun alertExpandedViews(title: String, message: String, language: AppLanguage): RemoteViews =
         RemoteViews(appContext.packageName, R.layout.notification_alert_expanded).apply {
             val fa = language == AppLanguage.PERSIAN
-            setTextViewText(R.id.notification_alert_header, if (fa) "PHONEXRAY • هشدار دستگاه" else "PHONEXRAY • DEVICE ALERT")
+            setTextViewText(R.id.notification_alert_header, if (fa) "TVXRAY • هشدار دستگاه" else "TVXRAY • DEVICE ALERT")
             setTextViewText(R.id.notification_alert_title, title)
             setTextViewText(R.id.notification_alert_message, message)
-            setTextViewText(R.id.notification_alert_footer, if (fa) "باز کردن PhoneXray برای راهنمایی  ←" else "Open PhoneXray for guidance  →")
+            setTextViewText(R.id.notification_alert_footer, if (fa) "باز کردن TVXray برای راهنمایی  ←" else "Open TVXray for guidance  →")
             setOnClickPendingIntent(R.id.notification_alert_footer, openAppPendingIntent())
         }
 
@@ -223,13 +223,13 @@ class PhoneXrayNotificationManager(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.createNotificationChannel(NotificationChannel(
-            STATUS_CHANNEL_ID, "PhoneXray device status", NotificationManager.IMPORTANCE_LOW
+            STATUS_CHANNEL_ID, "TVXray device status", NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "The latest device snapshot collected while PhoneXray is active."
+            description = "The latest device snapshot collected while TVXray is active."
             setShowBadge(false)
         })
         manager.createNotificationChannel(NotificationChannel(
-            ALERTS_CHANNEL_ID, "PhoneXray device alerts", NotificationManager.IMPORTANCE_HIGH
+            ALERTS_CHANNEL_ID, "TVXray device alerts", NotificationManager.IMPORTANCE_HIGH
         ).apply {
             description = "Battery and Android thermal warnings detected during a diagnostic refresh."
         })
@@ -247,15 +247,15 @@ class PhoneXrayNotificationManager(context: Context) {
     private fun alertNotificationId(alert: String) = ALERT_NOTIFICATION_BASE + alert.hashCode().and(0x7fff)
 
     companion object {
-        private const val PREFS_NAME = "phonexray_notification_preferences"
+        private const val PREFS_NAME = "tvxray_notification_preferences"
         private const val KEY_STATUS_ENABLED = "status_notification_enabled"
         private const val KEY_ALERTS_ENABLED = "device_alerts_enabled"
         private const val KEY_ACTIVE_ALERTS = "active_alerts"
         private const val KEY_LAST_STATUS_CONTENT = "last_status_content"
         private const val KEY_LAST_STATUS_UPDATED_AT = "last_status_updated_at"
         private const val STATUS_REFRESH_MIN_INTERVAL_MS = 60_000L
-        private const val STATUS_CHANNEL_ID = "phonexray_device_status"
-        private const val ALERTS_CHANNEL_ID = "phonexray_device_alerts"
+        private const val STATUS_CHANNEL_ID = "tvxray_device_status"
+        private const val ALERTS_CHANNEL_ID = "tvxray_device_alerts"
         private const val STATUS_NOTIFICATION_ID = 7100
         private const val ALERT_NOTIFICATION_BASE = 7200
         private const val OPEN_APP_REQUEST_CODE = 7300
