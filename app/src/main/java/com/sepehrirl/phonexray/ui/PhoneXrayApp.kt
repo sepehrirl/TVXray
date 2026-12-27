@@ -1162,7 +1162,7 @@ internal fun moreToolsEntries(isPersian: Boolean): List<MoreToolEntry> = if (isP
     listOf(
         MoreToolEntry("Xray diagnostic report", "View, save and compare the complete device report", 5),
         MoreToolEntry("Device details", "System, hardware and advanced measurements in one place", 6),
-        MoreToolEntry("Settings & privacy", "Language, appearance, notifications, widgets and data controls", 8)
+        MoreToolEntry("Settings & privacy", "Language, appearance, notifications and privacy controls", 8)
     )
 }
 
@@ -3192,7 +3192,7 @@ TVXray quick guide
 3. Reports: save a report, view it in history, or export a PDF when needed.
 4. AI assistant: connect to the internet to ask about your TV and Android TV. Submitted messages are sent to the TVXray Cloudflare Worker for a reply.
 5. After first-use approval, sharing a limited technical device summary is on by default; you can turn it off in Settings or on the AI screen.
-6. Notifications and widgets: enable status notifications and alerts in Settings. Add the compact, medium, or large dashboard widget directly from the same screen. Widgets show the latest snapshot and support manual refresh; they do not continuously monitor in the background.
+6. Notifications: enable status updates and device alerts in Settings. TVXray refreshes diagnostic readings while the app is active and does not continuously monitor the TV in the background.
 """ .trimIndent()
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -3260,8 +3260,8 @@ Depending on the screens you open, the app may read technical device information
 If you open a live sensor sampling screen, sensor values are shown in the app's temporary memory while that screen remains open.
 
 3. Local storage
-App preferences are stored with DataStore. Reports you explicitly save are stored in the local Room database on this device. A PDF report is created only when you request it and is temporarily stored in the app's private cache. The minimal snapshot needed by widgets and notification settings are also stored in app-private storage on this device.
-The status notification and widgets display the latest diagnostic snapshot collected while the app is in use. These features do not continuously monitor in the background, and widget data is not sent to a server.
+App preferences are stored with DataStore. Reports you explicitly save are stored in the local Room database on this device. A PDF report is created only when you request it and is temporarily stored in the app's private cache. The minimal snapshot and notification preferences are stored in app-private storage on this device.
+The status notification displays the latest diagnostic snapshot collected while the app is in use. It does not continuously monitor the TV in the background.
 This information is not automatically sent to the developer or another server.
 
 4. Sharing reports
