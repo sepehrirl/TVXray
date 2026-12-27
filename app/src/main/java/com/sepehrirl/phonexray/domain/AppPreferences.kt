@@ -5,7 +5,7 @@ enum class AppThemeMode { DARK, LIGHT, SYSTEM }
 
 data class AppPreferences(
     val language: AppLanguage = AppLanguage.PERSIAN,
-    val themeMode: AppThemeMode = AppThemeMode.SYSTEM
+    val themeMode: AppThemeMode = AppThemeMode.DARK
 ) {
     val usesRtl: Boolean get() = language == AppLanguage.PERSIAN
 
@@ -14,6 +14,6 @@ data class AppPreferences(
             AppLanguage.values().firstOrNull { it.name == value } ?: AppLanguage.PERSIAN
 
         fun themeFromStored(value: String?): AppThemeMode =
-            AppThemeMode.values().firstOrNull { it.name == value } ?: AppThemeMode.SYSTEM
+            AppThemeMode.values().firstOrNull { it.name == value } ?: AppThemeMode.DARK
     }
 }
