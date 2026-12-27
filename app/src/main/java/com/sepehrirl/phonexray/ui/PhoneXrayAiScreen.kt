@@ -212,14 +212,14 @@ fun PhoneXrayAiScreen(
         else -> MaterialTheme.colorScheme.error
     }
     val prompts = if (fa) listOf(
-        "گوشی من را کامل بررسی کن",
+        "تلویزیون من را از نظر فنی بررسی کن",
         "چرا باتری زود خالی می‌شود؟",
-        "علت کندی و داغی گوشی چیست؟",
+        "علت کندی یا داغ شدن تلویزیون چیست؟",
         "وضعیت وای‌فای و شبکه را تحلیل کن"
     ) else listOf(
-        "Analyze my device",
+        "Analyze my Android TV",
         "Why does my battery drain quickly?",
-        "Why is my phone slow or hot?",
+        "Why is my Android TV slow or overheating?",
         "Analyze Wi-Fi and network status"
     )
 
@@ -239,11 +239,11 @@ fun PhoneXrayAiScreen(
     if (needsDeviceConsent) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { resolveConsent(false) },
-            title = { Text(if (fa) "پاسخ‌های دقیق‌تر با اطلاعات گوشی تو" else "Get more accurate answers with device context") },
+            title = { Text(if (fa) "پاسخ دقیق‌تر با اطلاعات تلویزیون" else "Get more accurate answers with TV device context") },
             text = {
                 Text(
-                    if (fa) "ببین داداش، اگر اجازه بدهی خلاصه‌ای از مشخصات و وضعیت فنی گوشی‌ات همراه همین پیام برای PhoneXray AI فرستاده می‌شود. این‌طوری دستیار مدل گوشی و داده‌های واقعی مثل باتری، حافظه، پردازنده، نمایشگر و شبکه را می‌شناسد و می‌تواند جواب‌های دقیق‌تر و متناسب با دستگاهت بدهد. اطلاعات شخصی مثل مخاطبین، پیامک‌ها، تماس‌ها، موقعیت مکانی، برنامه‌های نصب‌شده و فایل‌ها ارسال نمی‌شوند؛ مقدارهای ناموجود هم حدس زده نمی‌شوند. این اجازه فقط برای همین پیام است؛ قبل از ارسال پیام بعدی دوباره از تو می‌پرسیم."
-                    else "If you allow it, a compact summary of your phone's technical specifications and readings will accompany this message to PhoneXray AI. This helps the assistant understand your model and real device data—such as battery, storage, processor, display, and network—so it can give more accurate answers. Personal data such as contacts, SMS, calls, location, installed apps, and private files are not sent; unavailable values are never guessed. This permission applies only to this message; we'll ask again before the next message.",
+                    if (fa) "اگر اجازه بدهی، خلاصه‌ای محدود از مشخصات و داده‌های فنی‌ای که Android TV در اختیار TVXray قرار داده، همراه همین پیام برای TVXray AI ارسال می‌شود؛ مثل مدل دستگاه، نسخهٔ اندروید، پردازنده، گرافیک، خروجی تصویر، شبکه، حافظه و حسگرهای گزارش‌شده. این اطلاعات فقط برای پاسخ همین درخواست استفاده می‌شود. داده‌های شخصی، فایل‌ها و شناسه‌های یکتای ساخت ارسال نمی‌شوند و مقدارهای ناموجود حدس زده نمی‌شوند. این اجازه فقط برای همین پیام است و پیش از پیام بعدی دوباره از تو می‌پرسیم."
+                    else "If you allow it, a minimized summary of the Android TV information exposed to TVXray—such as device model, Android version, processor, graphics, display output, network, storage, and reported sensors—will accompany this message to TVXray AI. It is used only to prepare this reply. Personal data, private files, and unique build identifiers are excluded; unavailable values are never guessed. This permission applies only to this message; we'll ask again before the next message.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             },
@@ -288,7 +288,7 @@ fun PhoneXrayAiScreen(
                     )
                 }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("PhoneXray AI", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+                    Text("TVXray AI", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         Surface(shape = CircleShape, color = statusColor, modifier = Modifier.size(7.dp)) {}
                         AnimatedContent(targetState = status, label = "assistant-status") { target ->
@@ -330,8 +330,8 @@ fun PhoneXrayAiScreen(
                 Column(modifier = Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(if (fa) "حریم خصوصی دستیار" else "Assistant privacy", color = MaterialTheme.colorScheme.onSecondaryContainer, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     Text(
-                        if (fa) "پیام‌ها برای پاسخ‌گویی به Worker ابری PhoneXray فرستاده می‌شوند. در صورت روشن بودن اشتراک‌گذاری، خلاصه محدود و فنی گوشی نیز همراه درخواست می‌رود. این داده‌ها برای ساخت پاسخ استفاده می‌شوند و در پایگاه داده گفت‌وگو ذخیره نمی‌شوند."
-                        else "Messages are sent to the PhoneXray Cloudflare Worker. When sharing is enabled, a bounded technical device summary is included. These facts are used to generate the reply and are not stored in a conversation database.",
+                        if (fa) "پیام‌ها برای پاسخ‌گویی به Worker ابری TVXray فرستاده می‌شوند. در صورت روشن بودن اشتراک‌گذاری، خلاصه محدود و فنی تلویزیون نیز همراه درخواست می‌رود. این داده‌ها برای ساخت پاسخ استفاده می‌شوند و در پایگاه داده گفت‌وگو ذخیره نمی‌شوند."
+                        else "Messages are sent to the dedicated TVXray Cloudflare Worker. When sharing is enabled, a minimized Android TV diagnostics summary is included. These facts are used only to generate the reply and are not stored in a conversation database.",
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                         fontSize = 11.sp,
                         lineHeight = 16.sp
@@ -379,8 +379,8 @@ fun PhoneXrayAiScreen(
                             isPersian = fa,
                             hasDeviceContext = includeDiagnostics && diagnosticsContext.isNotBlank(),
                             onAnalyze = {
-                                draft = if (fa) "گوشی من را بر اساس اطلاعات واقعی PhoneXray کامل بررسی کن و نکات مهم را بگو."
-                                else "Analyze my phone using the current PhoneXray device snapshot and highlight important findings."
+                                draft = if (fa) "تلویزیون من را بر اساس اطلاعات واقعی TVXray بررسی کن و نکات مهم را بگو."
+                                else "Analyze my Android TV using the current TVXray diagnostics snapshot and highlight important findings."
                             }
                         )
                     }
@@ -539,7 +539,7 @@ fun PhoneXrayAiScreen(
                 ) {
                     Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
                     Text(
-                        if (fa) "پرسش از PhoneXray AI" else "Message PhoneXray AI",
+                        if (fa) "پرسش از TVXray AI" else "Message TVXray AI",
                         modifier = Modifier.weight(1f).padding(start = 5.dp),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -606,7 +606,7 @@ fun PhoneXrayAiScreen(
 }
 
 @Composable
-private fun AiWelcomeHero(isPersian: Boolean, hasDeviceContext: Boolean, onAnalyze: () -> Unit) {
+private fun AiWelcomeHero(isPersian: Boolean, isTelevision: Boolean, hasDeviceContext: Boolean, onAnalyze: () -> Unit) {
     val motion = rememberInfiniteTransition(label = "ai-welcome-motion")
     val pulse by motion.animateFloat(
         initialValue = 0.88f,
@@ -642,13 +642,13 @@ private fun AiWelcomeHero(isPersian: Boolean, hasDeviceContext: Boolean, onAnaly
                     Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.padding(12.dp).size(28.dp))
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(if (isPersian) "هوش همراه گوشی تو" else "Your device intelligence", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.82f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                    Text("PhoneXray AI", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+                    Text(if (isPersian) "هوش فنی تلویزیون تو" else "Your Android TV intelligence", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.82f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    Text("TVXray AI", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
                 }
             }
             Text(
-                if (isPersian) "گوشی‌ات را بهتر بشناس؛ از داده‌های واقعی تا راه‌حل‌های کاربردی."
-                else "Understand your phone, turn real diagnostics into useful answers.",
+                if (isPersian) "تلویزیونت را بهتر بشناس؛ از داده‌های واقعی تا راه‌حل‌های کاربردی."
+                else "Understand your Android TV and turn real diagnostics into useful answers.",
                 color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.92f),
                 fontSize = 12.sp,
                 lineHeight = 18.sp,
@@ -658,7 +658,7 @@ private fun AiWelcomeHero(isPersian: Boolean, hasDeviceContext: Boolean, onAnaly
                 Row(modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Icon(Icons.Default.Devices, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(13.dp))
                     Text(
-                        if (isPersian) { if (hasDeviceContext) "متصل به اطلاعات گوشی" else "آماده برای راهنمایی" }
+                        if (isPersian) { if (hasDeviceContext) "متصل به اطلاعات تلویزیون" else "آماده برای راهنمایی" }
                         else { if (hasDeviceContext) "Device context connected" else "Ready to assist" },
                         color = MaterialTheme.colorScheme.onPrimary,
                         fontSize = 9.sp,
@@ -674,7 +674,7 @@ private fun AiWelcomeHero(isPersian: Boolean, hasDeviceContext: Boolean, onAnaly
             ) {
                 Row(modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Text(if (isPersian) "تحلیل هوشمند گوشی من" else "Analyze my device", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(if (isPersian) "تحلیل هوشمند تلویزیون من" else "Analyze my Android TV", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -685,7 +685,7 @@ internal enum class AiSuggestionIcon { DEVICE, BATTERY, PERFORMANCE, NETWORK, ST
 
 internal data class AiSuggestedPrompt(val text: String, val icon: AiSuggestionIcon)
 
-internal fun suggestedPromptsFor(lastQuestion: String, isPersian: Boolean): List<AiSuggestedPrompt> {
+internal fun suggestedPromptsFor(lastQuestion: String, isPersian: Boolean, isTelevision: Boolean = true): List<AiSuggestedPrompt> {
     val question = lastQuestion.lowercase()
     val batteryTopic = listOf("باتری", "شارژ", "داغ", "battery", "charge", "heat", "hot").any { question.contains(it) }
     val networkTopic = listOf("وای", "شبکه", "اینترنت", "wifi", "wi-fi", "network", "signal", "internet").any(question::contains)
@@ -716,7 +716,7 @@ internal fun suggestedPromptsFor(lastQuestion: String, isPersian: Boolean): List
         )
         batteryTopic -> listOf(
             AiSuggestedPrompt("Check battery health and estimated capacity", AiSuggestionIcon.BATTERY),
-            AiSuggestedPrompt("Why does my phone heat up while charging?", AiSuggestionIcon.PERFORMANCE),
+            AiSuggestedPrompt("Why is my TV overheating?", AiSuggestionIcon.PERFORMANCE),
             AiSuggestedPrompt("How can I reduce battery drain?", AiSuggestionIcon.BATTERY),
             AiSuggestedPrompt("Analyze storage and free space", AiSuggestionIcon.STORAGE),
             AiSuggestedPrompt("Check RAM and processor performance", AiSuggestionIcon.PERFORMANCE),
@@ -724,19 +724,19 @@ internal fun suggestedPromptsFor(lastQuestion: String, isPersian: Boolean): List
         )
         networkTopic -> listOf(
             AiSuggestedPrompt("Check Wi-Fi status and signal strength", AiSuggestionIcon.NETWORK),
-            AiSuggestedPrompt("Why does my mobile internet disconnect?", AiSuggestionIcon.NETWORK),
+            AiSuggestedPrompt("Why does my TV Wi-Fi disconnect?", AiSuggestionIcon.NETWORK),
             AiSuggestedPrompt("How can I optimize network settings?", AiSuggestionIcon.DIAGNOSTICS),
             AiSuggestedPrompt("How does network use affect battery life?", AiSuggestionIcon.BATTERY),
             AiSuggestedPrompt("Analyze processor and device performance", AiSuggestionIcon.PERFORMANCE),
             AiSuggestedPrompt("Give me a complete device status report", AiSuggestionIcon.DEVICE)
         )
         else -> listOf(
-            AiSuggestedPrompt("What is my phone model and hardware?", AiSuggestionIcon.DEVICE),
-            AiSuggestedPrompt("Check battery health and charging", AiSuggestionIcon.BATTERY),
+            AiSuggestedPrompt("What is my TV model and hardware?", AiSuggestionIcon.DEVICE),
+            AiSuggestedPrompt("Check thermal and power status", AiSuggestionIcon.BATTERY),
             AiSuggestedPrompt("Analyze processor and RAM performance", AiSuggestionIcon.PERFORMANCE),
             AiSuggestedPrompt("Analyze Wi-Fi and network status", AiSuggestionIcon.NETWORK),
             AiSuggestedPrompt("Check storage and available space", AiSuggestionIcon.STORAGE),
-            AiSuggestedPrompt("Which diagnostic tests should I run?", AiSuggestionIcon.DIAGNOSTICS)
+            AiSuggestedPrompt("Which Android TV diagnostics should I run?", AiSuggestionIcon.DIAGNOSTICS)
         )
     }
 }
@@ -875,7 +875,7 @@ private fun AiMessageBubble(
     }
 }
 internal fun aiErrorMessage(code: String, fa: Boolean): String = when (code) {
-    "out_of_scope" -> if (fa) "من فقط درباره PhoneXray، گوشی‌ها و اندروید کمک می‌کنم. یک سؤال مرتبط بپرس." else "I can only help with PhoneXray, phones, and Android. Ask a related question."
+    "out_of_scope" -> if (fa) "من فقط درباره TVXray، تلویزیون‌های Android TV و Google TV کمک می‌کنم. یک سؤال مرتبط بپرس." else "I can only help with TVXray, Android TV, and Google TV. Ask a related question."
     "rate_limited" -> if (fa) "درخواست‌های زیادی ارسال شده؛ کمی بعد دوباره امتحان کن." else "Too many requests. Try again shortly."
     "message_too_long" -> if (fa) "پیامت بیش از حد طولانی است." else "Your message is too long."
     "empty_message" -> if (fa) "اول یک پیام بنویس." else "Write a message first."
