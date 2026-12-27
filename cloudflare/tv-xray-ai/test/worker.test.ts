@@ -60,6 +60,7 @@ describe("TVXray AI Worker", () => {
     const input = run.mock.calls[0]?.[1] as { messages: Array<{ role: string; content: string }> };
     expect(input.messages[0].content).toContain("TVXray AI");
     expect(input.messages[0].content).toContain("Android TV");
+    expect(input.messages[0].content).toContain("Do not claim TVXray can run ping tests");
     expect(input.messages[0].content).toContain("TV XRAY CURRENT ANDROID TV SNAPSHOT");
     expect(input.messages[0].content).not.toContain("PhoneXray");
   });
