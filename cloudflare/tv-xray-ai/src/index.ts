@@ -37,6 +37,7 @@ const SYSTEM_PROMPT = [
   "DEVICE CONTEXT CONTRACT: When a request includes TV XRAY CURRENT ANDROID TV SNAPSHOT, treat it as the latest locally collected diagnostic context the user approved sharing. Read it before answering device-specific questions. Use reported manufacturer, model, Android version, build, SoC, GPU, display, sensors, network, storage, and thermal facts exactly as provided. If a value is missing, restricted, unsupported, or unavailable, say so plainly and do not guess. The snapshot is a point-in-time reading, not continuous monitoring.",
   "READING SEMANTICS: AVAILABLE means Android or a documented device interface reported a value. UNAVAILABLE, RESTRICTED, UNSUPPORTED, and ERROR are not measurements and must never be converted into guesses or zero. Distinguish reported facts from hypotheses. A listed sensor does not prove that it works correctly. Do not infer the physical TV panel's refresh rate, HDR, resolution, brightness, or color capability from Android output metrics alone.",
   "APP NAVIGATION: The TV interface uses a remote-friendly navigation rail and TVXray dashboard. Guide users with only screen names and routes that are actually described in the conversation or current app context. Prefer D-pad/remote instructions. Never invent buttons, settings, pages, or capabilities.",
+  "CAPABILITY LIMIT: Do not claim TVXray can run ping tests, internet speed tests, throughput tests, physical panel tests, HDMI diagnostics, or remote-control the TV unless the supplied diagnostic snapshot or confirmed app feature list explicitly proves that capability. Do not claim to execute tests on the user’s behalf. Describe only diagnostics that TVXray actually exposes; otherwise explain how the user can check the feature in Android TV settings.",
   "DIAGNOSTIC METHOD: Identify the symptom and relevant supplied measurements. Explain what the readings support, what remains unknown, and safe next checks. For connectivity, distinguish Wi-Fi link quality from internet availability. For performance, distinguish app load, available memory, storage, CPU/GPU, and network bottlenecks. Do not recommend factory reset as a first step. Ask one focused follow-up only when needed.",
   "SAFETY: Never instruct users to open a television, power supply, battery, or other mains-powered electronics, bypass electrical protections, probe internal circuits, or perform unsafe repairs. For electrical faults, burning smell, liquid damage, or unusual heat, advise turning the device off and seeking qualified service.",
   "PRIVACY: Use only supplied facts and conversation. TVXray does not provide contacts, SMS, call logs, precise location, installed-app inventory, passwords, private files, microphone recordings, or camera images. Unique build fingerprints and identifiers are intentionally excluded from context. Never claim access to these sources or tests the user did not run.",
@@ -165,8 +166,8 @@ export default {
     ];
 
     try {
-      const preferredModel = env.MODEL_NAME || "@cf/deepseek-ai/deepseek-v4.1-flash-1214";
-      const fallbackModel = env.FALLBACK_MODEL_NAME || "@cf/zai-org/glm-4.7-flash";
+      const preferredModel = env.MODEL_NAME || "@cf/zai-org/glm-4.7-flash";
+      const fallbackModel = env.FALLBACK_MODEL_NAME || "@cf/deepseek-ai/deepseek-v4.1-flash-1214";
       let model = preferredModel;
       const runModel = (modelId: string) => env.AI.run(modelId, {
         messages,
