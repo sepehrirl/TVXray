@@ -1,15 +1,15 @@
-name: PhoneXray AI Worker
+name: TVXray AI Worker
 
 on:
   push:
-    branches: [main, feature/phone-xray-ai, feat/ai-assistant-context-v2]
+    branches: [main, feat/tv-control-center-layout]
     paths:
-      - "cloudflare/phone-xray-ai/**"
-      - ".github/workflows/phone-xray-ai-worker.yml"
+      - "cloudflare/tv-xray-ai/**"
+      - ".github/workflows/tv-xray-ai-worker.yml"
   pull_request:
     paths:
-      - "cloudflare/phone-xray-ai/**"
-      - ".github/workflows/phone-xray-ai-worker.yml"
+      - "cloudflare/tv-xray-ai/**"
+      - ".github/workflows/tv-xray-ai-worker.yml"
   workflow_dispatch:
 
 permissions:
@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: cloudflare/phone-xray-ai
+        working-directory: cloudflare/tv-xray-ai
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

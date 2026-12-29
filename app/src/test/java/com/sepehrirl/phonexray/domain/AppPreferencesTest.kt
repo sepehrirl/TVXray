@@ -12,10 +12,10 @@ class AppPreferencesTest {
         assertEquals(AppLanguage.PERSIAN, AppPreferences().language)
     }
 
-    @Test fun unknownThemeFallsBackToSystem() {
-        assertEquals(AppThemeMode.SYSTEM, AppPreferences.themeFromStored("UNKNOWN"))
-        assertEquals(AppThemeMode.SYSTEM, AppPreferences.themeFromStored(null))
-        assertEquals(AppThemeMode.SYSTEM, AppPreferences().themeMode)
+    @Test fun newInstallDefaultsToDarkBlueTheme() {
+        assertEquals(AppThemeMode.DARK, AppPreferences.themeFromStored("UNKNOWN"))
+        assertEquals(AppThemeMode.DARK, AppPreferences.themeFromStored(null))
+        assertEquals(AppThemeMode.DARK, AppPreferences().themeMode)
     }
 
     @Test fun rtlIsEnabledOnlyForPersian() {

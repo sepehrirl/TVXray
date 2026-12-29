@@ -17,9 +17,14 @@ private val privateReportFields = setOf(
     "Product identifier"
 )
 
+private val phoneOnlyTerms = listOf(
+    "camera", "rear camera", "front camera", "mobile radio", "cellular", "imei",
+    "sim card", "phone number", "telephony", "mobile network", "گوشی", "دوربین"
+)
+
 /**
- * Builds a compact, current, privacy-minimized snapshot from diagnostics already collected locally.
- * It deliberately excludes unique build identifiers and never invents values for unavailable readings.
+ * Builds a compact, privacy-minimized snapshot from diagnostics exposed by the Android TV host.
+ * It excludes phone-centric metrics and unique build identifiers; unavailable readings stay unavailable.
  */
 internal fun buildAiDeviceContext(
     report: DiagnosticReport?,
@@ -30,15 +35,20 @@ internal fun buildAiDeviceContext(
     if (report == null) return null
 
     val lines = mutableListOf(
-        "PHONE XRAY CURRENT DEVICE SNAPSHOT",
+        "TV XRAY CURRENT ANDROID TV SNAPSHOT",
         "Device: ${report.deviceLabel}",
         "Captured at epoch ms: ${report.generatedAtEpochMs}",
-        "Reading rule: AVAILABLE values are measured/reported by Android; unavailable, restricted, unsupported and error values are not measurements.",
-        "Use these facts when answering device-specific questions. Do not ask for a value that is already present."
+        "Platform: Android TV / Google TV host device",
+        "Reading rule: AVAILABLE values are reported by Android; unavailable, restricted, unsupported and error values are not measurements.",
+        "Scope note: Android display output data does not necessarily describe the physical TV panel or an HDMI-connected device.",
+        "Use these facts when answering TV-specific questions. Do not ask for a value already present."
     )
 
     report.entries
-        .filterNot { it.title in privateReportFields }
+        .filterNot { entry ->
+            entry.title in privateReportFields ||
+                phoneOnlyTerms.any { term -> entry.title.contains(term, ignoreCase = true) }
+        }
         .forEach { entry ->
             val value = if (entry.status == ReadingStatus.AVAILABLE) {
                 entry.value?.take(240) ?: "unavailable"
@@ -52,10 +62,11 @@ internal fun buildAiDeviceContext(
         val groups = listOf(
             "Advanced CPU" to snapshot.cpu,
             "Advanced GPU" to snapshot.gpu,
-            "Advanced battery" to snapshot.battery,
-            "Advanced display" to snapshot.display,
-            "Camera capabilities" to snapshot.cameras,
-            "Network diagnostics" to snapshot.network,
+            "Advanced thermal" to snapshot.battery,
+            "Android display output" to snapshot.display,
+            "Network diagnostics" to snapshot.network.filterNot { metric ->
+                phoneOnlyTerms.any { term -> metric.title.contains(term, ignoreCase = true) }
+            },
             "Storage diagnostics" to snapshot.storage
         )
         groups.forEach { (label, metrics) ->
@@ -64,7 +75,7 @@ internal fun buildAiDeviceContext(
     }
 
     storageBenchmark?.let { metric ->
-        lines += "User-requested storage benchmark — ${metric.title}: ${metric.contextValue()}"
+        lines += "User-requested TV storage benchmark — ${metric.title}: ${metric.contextValue()}"
     }
 
     if (sensors.isNotEmpty()) {
@@ -72,16 +83,16 @@ internal fun buildAiDeviceContext(
             "${sensor.typeLabel}: ${sensor.name.take(70)}"
         }
         val remaining = (sensors.size - sensorNames.size).coerceAtLeast(0)
-        lines += "Reported sensors (${sensors.size}): ${sensorNames.joinToString("; ")}" +
+        lines += "Android-reported sensors (${sensors.size}): ${sensorNames.joinToString("; ")}" +
             if (remaining > 0) " (+$remaining more)" else ""
     } else {
-        lines += "Reported sensors: unavailable"
+        lines += "Android-reported sensors: unavailable"
     }
 
     val complete = lines.joinToString("\n")
     if (complete.length <= MAX_AI_DEVICE_CONTEXT_CHARS) return complete
 
-    val suffix = "\n[additional diagnostics omitted due to context size limit]"
+    val suffix = "\n[additional TV diagnostics omitted due to context size limit]"
     return complete.take(MAX_AI_DEVICE_CONTEXT_CHARS - suffix.length) + suffix
 }
 

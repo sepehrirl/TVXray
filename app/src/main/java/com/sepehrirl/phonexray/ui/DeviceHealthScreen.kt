@@ -256,7 +256,7 @@ fun DeviceHealthScreen(
                 }
                 Text(
                     if (isPersian) "با انتخاب این گزینه، دستیار هوشمند گزارش فعلی را بررسی می‌کند. ارسال داده‌های سلامت فقط پس از تأیید خودت انجام می‌شود."
-                    else "PhoneXray AI will analyze this assessment. Health data is shared only after your explicit consent.",
+                    else "TVXray AI will analyze this assessment. Health data is shared only after your explicit consent.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall
                 )

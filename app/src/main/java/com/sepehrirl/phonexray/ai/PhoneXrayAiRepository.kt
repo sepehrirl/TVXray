@@ -17,7 +17,7 @@ class PhoneXrayAiRepository(context: Context) {
     private val appContext = context.applicationContext
 
     companion object {
-        const val BASE_URL = "https://phone-xray-ai.sepehr2sodoury.workers.dev"
+        const val BASE_URL = "https://tv-xray-ai.sepehr2sodoury.workers.dev"
         const val MAX_MESSAGE_CHARS = 4_000
         const val MAX_HISTORY = MAX_AI_REQUEST_HISTORY_MESSAGES
         const val MAX_CONTEXT_CHARS = MAX_AI_REQUEST_CONTEXT_CHARS
@@ -103,7 +103,7 @@ class PhoneXrayAiRepository(context: Context) {
             instanceFollowRedirects = false
             setRequestProperty("Content-Type", "application/json; charset=utf-8")
             setRequestProperty("Accept", "application/json")
-            setRequestProperty("User-Agent", "PhoneXray-Android")
+            setRequestProperty("User-Agent", "TVXray-Android-TV")
         }
         try {
             connection.outputStream.bufferedWriter(Charsets.UTF_8).use { it.write(payloadJson) }
